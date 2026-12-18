@@ -1,4 +1,4 @@
-name: Verify Android release
+name: Build unsigned BirdScope update
 on:
   push:
     branches: [android/prepare-v1-1]
@@ -9,8 +9,11 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check original release identity and Android permissions
         shell: bash
         run: |
@@ -22,9 +25,55 @@ jobs:
           "$tools/aapt" dump badging BirdScope.apk | grep -E '^(package:|uses-permission|sdkVersion|targetSdkVersion|launchable-activity)'
           curl -fsSL --retry 2 'https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar' -o apktool.jar
           echo 'dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  apktool.jar' | sha256sum -c -
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
           java -jar apktool.jar d -s BirdScope.apk -o original
+      - name: Refresh Android resources and version
+        run: |
+          set -euo pipefail
+          if ! command -v convert >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y imagemagick
+          fi
           cd original
-          grep -iE 'versionCode|versionName' apktool.yml
-          grep -Ei 'launch|splash|icon|theme|permission|version|resource=' AndroidManifest.xml
-          grep -Ei 'sayandeepgit|birdscope/|splash|navigation|statusBar|colorPrimary' res/values/{colors,strings,styles}.xml | head -60
-          find res -type f | grep -iE 'icon|launcher|splash|mipmap' | head -65
+          cat res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -F 'https://sayandeepgit.github.io/birdscope/</string>' res/values/strings.xml
+          sed -i -E 's/^  versionCode: 1$/  versionCode: 2/;s/^  versionName: 1\.0\.0\.0$/  versionName: 1.1.0/' apktool.yml
+          sed -i -E 's/(name="(backgroundColor|colorPrimary|navigationColor|navigationDividerColor)(Dark)?">)[^<]+/\1#000000/' res/values/colors.xml
+          grep 'name="backgroundColor">#000000' res/values/colors.xml
+          icon=../android/launcher.png
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%:*}
+            px=${pair#*:}
+            convert "$icon" -resize "$px" -strip "res/mipmap-$d/ic_launcher.png"
+            convert "$icon" -resize "$((px*9/4))" -strip "res/mipmap-$d/ic_maskable.png"
+            convert "$icon" -resize "$((px*4))" -strip "res/drawable-$d/splash.png"
+            convert "$icon" -colorspace gray -level 5%,55% -resize "$((px/2))" -alpha copy -channel RGB -evaluate set 100% +channel -strip "res/drawable-$d/ic_notification_icon.png"
+          done
+      - name: Rebuild, align and verify
+        run: |
+          set -euo pipefail
+          java -jar apktool.jar b original -o rebuilt.apk
+          mkdir output
+          apk=output/BirdScope-1.1.0-unsigned.apk
+          "$TOOLS/zipalign" -P 16 -f 4 rebuilt.apk "$apk"
+          "$TOOLS/zipalign" -c -P 16 4 "$apk"
+          "$TOOLS/aapt" dump badging "$apk" > updated.txt
+          grep -F "package: name='com.birdscope.app' versionCode='2' versionName='1.1.0'" updated.txt
+          "$TOOLS/aapt" dump badging BirdScope.apk > old.txt
+          diff <(grep -E '^(uses-permission|sdkVersion|targetSdkVersion|launchable-activity)' old.txt | sort) <(grep -E '^(uses-permission|sdkVersion|targetSdkVersion|launchable-activity)' updated.txt | sort)
+          python - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile("BirdScope.apk") as old, zipfile.ZipFile(sys.argv[1]) as new:
+              dex = lambda z: {n: z.read(n) for n in z.namelist() if n.endswith(".dex")}
+              assert dex(old) and dex(old) == dex(new), "Executable code changed"
+              assert new.testzip() is None
+          PY
+          cp android/Sign-BirdScope.ps1 android/README.md output/
+          cd output
+          sha256sum *.apk > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BirdScope-1.1.0-signing-kit
+          path: output/
+          retention-days: 30
