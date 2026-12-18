@@ -14,7 +14,8 @@ BirdScope is a location-aware birdwatching field guide. Search any place on Eart
 - **Seasonal activity chart** — Monthly observation histogram so you know when to look.
 - **Field checklist** — Switch to Checklist to mark birds you’ve seen. Each location and radius has a separate list in this browser. Export all checked birds, including filtered-out entries, as CSV with names, taxon IDs, the time you checked each bird (UTC), search area and radius. These are personal notes and are never submitted to iNaturalist.
 - **Interactive sightings map** — Filter up to 100 recent research-grade observations by common or scientific name. Grid and Checklist filter the species pages loaded so far.
-- **Favorites & dark mode** — Save birds you want to find again; your theme and favorites stay in this browser.
+- **Appearance** — Choose System, Light, Dark or OLED in the header. OLED uses pure black (#000000) for the canvas, cards and controls, with bright text and mint accents. Photos and map tiles retain detail.
+- **Favorites** — Saved birds and your theme preference stay in this browser.
 - **Deep links** — Every species and location has a shareable URL.
 - **GitHub App bot** — Post `/bird <place>` in any issue or PR, or add the `bird` label, and the bot replies with a species table. A daily **Bird of the Day** is posted automatically.
 
@@ -68,7 +69,7 @@ gh repo create birdscope --public --source=. --remote=origin --push
 
 ### 4. Verify
 
-Open the Pages URL. Try searching “Kolkata” or “Seattle”. Click a bird to open its profile. Toggle dark mode. Add a favorite.
+Open the Pages URL. Try searching “Kolkata” or “Seattle”. Click a bird to open its profile. Select OLED in the header and reload to confirm the theme persists. Add a favorite.
 
 ---
 

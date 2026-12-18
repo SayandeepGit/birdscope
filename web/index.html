@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>BirdScope — Discover the birds around you</title>
   <meta name="description" content="Find bird species near any place on Earth. Explore photos, facts, conservation status, seasonal activity, and a live sightings map powered by iNaturalist and Wikipedia.">
-  <meta name="theme-color" content="#1F5E4B" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101713" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafbf9">
+  <style>
+    html { background: #fafbf9; }
+    html[data-theme="dark"] { background: #101713; }
+    html[data-theme="oled"] { background: #000000; }
+  </style>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="BirdScope">
@@ -16,15 +20,22 @@
   <meta name="msapplication-config" content="browserconfig.xml">
   <script>
     (() => {
-      try {
-        const stored = localStorage.getItem("bs:theme");
-        document.documentElement.dataset.theme =
-          stored === "dark" || stored === "light"
-            ? stored
-            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      } catch {
-        /* use the default light theme */
+      let preference;
+      try { preference = localStorage.getItem("bs:theme"); } catch {}
+      const system = window.matchMedia("(prefers-color-scheme: dark)");
+      const colors = { light: "#fafbf9", dark: "#101713", oled: "#000000" };
+      function apply(preference) {
+        const theme = Object.hasOwn(colors, preference) ? preference : (system.matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = colors[theme];
       }
+      // Set the canvas before stylesheets and modules load to avoid a white flash.
+      apply(preference);
+      window.addEventListener("birdscope:theme", event => {
+        preference = event.detail;
+        apply(preference);
+      });
+      system.addEventListener("change", () => apply(preference));
     })();
   </script>
   <meta property="og:title" content="BirdScope — Discover the birds around you">
@@ -73,12 +84,15 @@
       </nav>
 
       <div class="header-actions">
-        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode">
-          <span data-theme-icon aria-hidden="true"></span>
-        </button>
-        <a class="icon-button" id="repo-link" href="https://github.com/" target="_blank" rel="noopener" aria-label="View source on GitHub">
-          <span data-github-icon aria-hidden="true"></span>
-        </a>
+        <label class="appearance">
+          <span class="sr-only">Color theme</span>
+          <select id="theme-select" title="Color theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="oled">OLED</option>
+          </select>
+        </label>
       </div>
     </div>
   </header>
@@ -91,32 +105,15 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-grid">
-      <div class="footer-brand">
-        <a class="brand" href="#/" aria-label="BirdScope home">
-          <img src="assets/logo.svg" alt="" width="34" height="34">
-          <span class="brand-name">BirdScope</span>
-        </a>
-        <p>Bird sightings, field-guide facts, and a map — for wherever you are.</p>
-      </div>
-      <div class="footer-col">
-        <h2>Data</h2>
-        <a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a>
-        <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>
-        <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
-      </div>
-      <div class="footer-col">
-        <h2>Project</h2>
-        <a href="#/">Explore</a>
-        <a href="#/favorites">Favorites</a>
-        <a id="footer-repo" href="https://github.com/" target="_blank" rel="noopener">Source code</a>
-        <a href="https://www.inaturalist.org/pages/help" target="_blank" rel="noopener">Data notes</a>
-      </div>
-    </div>
-    <div class="container footer-bottom">
-      <p>© <span id="year"></span> BirdScope. Bird photos and observations belong to their contributors.</p>
-      <p>Made for curious birders.</p>
+    <div class="container footer-inner">
+      <p>© <span id="year"></span> BirdScope · Photos and sightings belong to their contributors.</p>
+      <nav aria-label="Sources and project">
+        <a href="https://www.inaturalist.org">iNaturalist</a>
+        <a href="https://www.wikipedia.org">Wikipedia</a>
+        <a href="https://open-meteo.com">Open-Meteo</a>
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+        <a id="footer-repo" href="https://github.com/SayandeepGit/birdscope">GitHub</a>
+      </nav>
     </div>
   </footer>
 

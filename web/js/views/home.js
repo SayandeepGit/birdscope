@@ -15,64 +15,6 @@ const POPULAR_PLACES = [
   { name: "Singapore", short: "Singapore", lat: 1.3521, lng: 103.8198 },
 ];
 
-function heroArt() {
-  return `
-    <svg class="hero-illustration" viewBox="0 0 560 520" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <clipPath id="scope-clip">
-          <circle cx="318" cy="226" r="152"/>
-        </clipPath>
-        <radialGradient id="scope-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(318 226) rotate(90) scale(152)">
-          <stop stop-color="var(--hero-cream)"/>
-          <stop offset="1" stop-color="color-mix(in srgb, var(--hero-cream) 72%, var(--gold))"/>
-        </radialGradient>
-      </defs>
-
-      <circle cx="318" cy="226" r="168" stroke="var(--line)" stroke-width="2" stroke-dasharray="2 9" opacity=".7"/>
-      <circle cx="318" cy="226" r="152" fill="url(#scope-glow)" stroke="var(--line)" stroke-width="2"/>
-
-      <g clip-path="url(#scope-clip)">
-        <circle cx="372" cy="158" r="50" fill="var(--hero-sun)" opacity=".95"/>
-        <path d="M170 302c42-42 92-56 150-42 40 10 68 34 88 72H154c4-12 9-22 16-30Z" fill="var(--hero-hill-1)"/>
-        <path d="M150 350c54-26 110-30 168-12 46 14 80 40 104 74H136c2-24 6-44 14-62Z" fill="var(--hero-hill-2)"/>
-        <path d="M170 370c66-28 136-34 210-18" stroke="var(--hero-branch)" stroke-width="9" stroke-linecap="round"/>
-        <path d="M232 358c-18-18-34-30-52-38M286 362c8-20 20-35 36-45" stroke="var(--hero-branch)" stroke-width="5" stroke-linecap="round"/>
-
-        <ellipse cx="312" cy="314" rx="52" ry="35" fill="var(--hero-bird)"/>
-        <circle cx="356" cy="290" r="24" fill="var(--hero-bird)"/>
-        <path d="M378 286l30 8-30 11Z" fill="var(--gold)"/>
-        <path d="M286 301c18-17 41-23 68-18-11 25-34 39-69 41Z" fill="var(--hero-hill-2)" opacity=".82"/>
-        <path d="M260 326l-40 27 36 6 26-19Z" fill="var(--hero-bird)"/>
-        <circle cx="364" cy="284" r="4" fill="var(--hero-hill-2)"/>
-        <path d="M312 348v18M330 346v18" stroke="var(--hero-branch)" stroke-width="4" stroke-linecap="round"/>
-        <path d="M300 368h18M318 368h18" stroke="var(--hero-branch)" stroke-width="4" stroke-linecap="round"/>
-
-        <ellipse cx="214" cy="336" rx="15" ry="7" transform="rotate(-24 214 336)" fill="var(--hero-leaf)"/>
-        <ellipse cx="246" cy="342" rx="14" ry="6.5" transform="rotate(18 246 342)" fill="var(--hero-leaf)"/>
-        <ellipse cx="348" cy="354" rx="14" ry="6.5" transform="rotate(-18 348 354)" fill="var(--hero-leaf)"/>
-        <ellipse cx="380" cy="366" rx="13" ry="6" transform="rotate(24 380 366)" fill="var(--hero-leaf)"/>
-      </g>
-
-      <g class="floating-bird b1" fill="var(--hero-bird)">
-        <path d="M96 142c12-8 22-9 34-3-6 10-16 15-30 15Z" opacity=".85"/>
-        <path d="M96 142c-9-5-17-6-25-2 5 7 12 10 21 10Z" opacity=".55"/>
-      </g>
-      <g class="floating-bird b2" fill="var(--hero-bird)">
-        <path d="M438 104c10-7 19-8 29-3-5 9-14 13-26 13Z" opacity=".8"/>
-        <path d="M438 104c-8-4-15-5-21-2 4 6 10 9 18 9Z" opacity=".5"/>
-      </g>
-      <g class="floating-bird b3" fill="var(--hero-bird)">
-        <path d="M452 322c8-5 15-6 23-2-4 7-11 10-20 10Z" opacity=".7"/>
-        <path d="M452 322c-6-3-12-4-17-1 3 4 8 7 14 7Z" opacity=".45"/>
-      </g>
-
-      <circle cx="94" cy="250" r="4" fill="var(--accent)" opacity=".45"/>
-      <circle cx="120" cy="286" r="2.5" fill="var(--gold)" opacity=".7"/>
-      <circle cx="462" cy="212" r="3" fill="var(--primary)" opacity=".5"/>
-      <circle cx="492" cy="242" r="2" fill="var(--accent)" opacity=".55"/>
-    </svg>`;
-}
-
 function recentLocationsMarkup(locations) {
   if (!locations.length) return "";
   return `
@@ -98,15 +40,14 @@ export function renderHome(container) {
     <div class="container">
       <section class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">Field notes, wherever you are</p>
-          <h1>Find the birds <em>around you.</em></h1>
-          <p class="lede">Search any place on Earth to see which bird species have been spotted nearby — with photos, facts, conservation status, and the best months to look.</p>
+          <h1>Birds <em>near you</em></h1>
+          <p class="lede">Explore local sightings, photos and seasonal patterns.</p>
 
           <form class="location-search" id="home-search" role="search" novalidate>
             <div class="search-field">
               <span class="search-icon">${icon("search", { size: 20 })}</span>
               <label class="sr-only" for="location-input">City, place or coordinates</label>
-              <input id="location-input" type="text" placeholder="Try Hyderabad or 17.46, 78.33" autocomplete="off"
+              <input id="location-input" type="text" placeholder="City or coordinates" autocomplete="off"
                 role="combobox" aria-autocomplete="list" aria-controls="location-suggestions" aria-expanded="false" spellcheck="false">
               <div class="suggestions" id="location-suggestions" role="listbox" aria-label="Place suggestions" hidden></div>
             </div>
@@ -114,91 +55,43 @@ export function renderHome(container) {
               <label class="select-wrap">
                 <span class="sr-only">Search radius</span>
                 <select id="radius-select" aria-label="Search radius">
-                  <option value="5">Within 5 km</option>
-                  <option value="10">Within 10 km</option>
-                  <option value="25" selected>Within 25 km</option>
-                  <option value="50">Within 50 km</option>
+                  <option value="5">5 km</option>
+                  <option value="10">10 km</option>
+                  <option value="25" selected>25 km</option>
+                  <option value="50">50 km</option>
                 </select>
               </label>
               <button class="btn btn-primary" type="submit">
-                ${icon("compass", { size: 17 })}
-                <span class="btn-label">Explore birds</span>
-              </button>
-              <button class="btn btn-ghost" type="button" id="locate-btn">
-                ${icon("locate", { size: 17 })}
-                <span class="btn-label">Use my location</span>
+                <span class="btn-label">Explore</span>
+                ${icon("arrowRight", { size: 17 })}
               </button>
             </div>
           </form>
-
+          <div class="quick-places">
+            <button class="btn btn-ghost" type="button" id="locate-btn">
+              ${icon("locate", { size: 17 })}
+              <span class="btn-label">Use my location</span>
+            </button>
+            ${POPULAR_PLACES.map((place) => `
+              <button class="place-chip" type="button" data-place
+                data-name="${escapeHtml(place.name)}"
+                data-lat="${place.lat}"
+                data-lng="${place.lng}">
+                ${escapeHtml(place.short)}
+              </button>`).join("")}
+          </div>
           ${recentLocationsMarkup(recent)}
         </div>
-
-        <div class="hero-art">
-          ${heroArt()}
-          <div class="hero-note">
-            ${icon("leaf", { size: 19 })}
-            <span>Live sightings from iNaturalist, mapped to your patch.</span>
-          </div>
-        </div>
       </section>
 
-      <section class="section" aria-labelledby="places-title">
-        <div class="section-heading">
-          <div>
-            <h2 id="places-title">Start somewhere</h2>
-            <p>Pick a place with a rich birding record, or search for your own.</p>
+      ${favorites.length ? `
+        <section class="favorites-preview" aria-labelledby="favorites-title">
+          <div class="section-heading">
+            <h2 id="favorites-title">Favorites</h2>
+            <a class="section-link" href="#/favorites">View all →</a>
           </div>
-        </div>
-        <div class="place-chips">
-          ${POPULAR_PLACES.map((place) => `
-            <button class="place-chip" type="button" data-place
-              data-name="${escapeHtml(place.name)}"
-              data-lat="${place.lat}"
-              data-lng="${place.lng}">
-              ${icon("pin", { size: 16 })}${escapeHtml(place.short)}
-            </button>`).join("")}
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="how-title">
-        <div class="section-heading">
-          <div>
-            <h2 id="how-title">A field guide that starts with where you are</h2>
-            <p>Three steps from a place name to a list of birds worth looking for.</p>
-          </div>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-number">01</span>
-            <h3>Pick your patch</h3>
-            <p>Search a city, town, or landmark — or let your device find you. Choose a radius from 5 to 50 km.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-number">02</span>
-            <h3>Meet the locals</h3>
-            <p>See the species reported nearby, ranked by how often they have been observed. Photos and names included.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-number">03</span>
-            <h3>Go deeper</h3>
-            <p>Open a species for field-guide facts, taxonomy, conservation status, a seasonality chart, and recent sightings.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section favorites-preview" aria-labelledby="favorites-title">
-        <div class="section-heading">
-          <div>
-            <h2 id="favorites-title">Your field notes</h2>
-            <p>${favorites.length ? "The birds you have saved for another look." : "Save birds you want to find again."}</p>
-          </div>
-          ${favorites.length ? `<a class="section-link" href="#/favorites">View all favorites →</a>` : ""}
-        </div>
-        ${favorites.length
-          ? `<div class="species-grid">${favorites.map((favorite) => speciesCard(favorite, { location: favorite.location })).join("")}</div>`
-          : `<div class="favorites-empty-note">${icon("heart", { size: 22 })}<span>Tap the heart on any bird to keep a personal field list. It stays in this browser.</span></div>`}
-      </section>
+          <div class="species-grid">${favorites.map(favorite => speciesCard(favorite, { location: favorite.location })).join("")}</div>
+        </section>` : ""}
     </div>`;
 
   const form = container.querySelector("#home-search");
@@ -385,7 +278,7 @@ export function renderHome(container) {
   };
   document.addEventListener("click", onDocumentClick);
 
-  container.addEventListener("click", (event) => {
+  const onHomeClick = (event) => {
     const placeButton = event.target.closest("[data-place]");
     if (placeButton) {
       const radius = Number(placeButton.dataset.radius || radiusSelect.value) || 25;
@@ -412,7 +305,8 @@ export function renderHome(container) {
         toast(saved ? `Saved ${favorite.commonName} to favorites.` : `Removed ${favorite.commonName} from favorites.`, saved ? "success" : "info", 2600);
       }
     }
-  });
+  };
+  container.addEventListener("click", onHomeClick);
 
   locateButton.addEventListener("click", () => {
     if (!navigator.geolocation) {
@@ -455,5 +349,6 @@ export function renderHome(container) {
     searchController?.abort();
     runSearch.cancel();
     document.removeEventListener("click", onDocumentClick);
+    container.removeEventListener("click", onHomeClick);
   };
 }

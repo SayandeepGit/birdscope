@@ -179,7 +179,7 @@ export function getCurrentMonthIndex() {
 }
 
 export function isDarkMode() {
-  return document.documentElement.dataset.theme === "dark";
+  return ["dark", "oled"].includes(document.documentElement.dataset.theme);
 }
 
 export function titleCase(value) {

@@ -1,4 +1,3 @@
-import { icon } from "./icons.js";
 import { addRoute, navigate, setNotFound, start } from "./router.js";
 import { getFavorites, getLastLocation, getTheme, setTheme } from "./storage.js";
 import { emptyState } from "./ui.js";
@@ -7,31 +6,6 @@ import { renderExplore } from "./views/explore.js";
 import { renderFavorites } from "./views/favorites.js";
 import { renderHome } from "./views/home.js";
 import { renderSpecies } from "./views/species.js";
-
-function applyTheme(theme, persist = false) {
-  document.documentElement.dataset.theme = theme;
-  if (persist) setTheme(theme);
-
-  const themeIcon = document.querySelector("[data-theme-icon]");
-  if (themeIcon) themeIcon.innerHTML = icon(theme === "dark" ? "sun" : "moon", { size: 20 });
-
-  const toggle = document.getElementById("theme-toggle");
-  if (toggle) {
-    toggle.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
-  }
-
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", theme === "dark" ? "#101713" : "#1F5E4B");
-}
-
-function getRepoUrl() {
-  if (window.location.hostname.endsWith(".github.io")) {
-    const owner = window.location.hostname.split(".")[0];
-    const repo = window.location.pathname.split("/").filter(Boolean)[0] || "birdscope";
-    return `https://github.com/${owner}/${repo}`;
-  }
-  return "https://github.com/";
-}
 
 function updateFavoritesCount() {
   const badge = document.getElementById("favorites-count");
@@ -258,28 +232,13 @@ function setupWindowControlsOverlay() {
 }
 
 function init() {
-  const storedTheme = getTheme();
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  applyTheme(storedTheme || (systemDark ? "dark" : "light"));
-
-  const themeToggle = document.getElementById("theme-toggle");
-  themeToggle?.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    applyTheme(next, true);
+  const theme = document.getElementById("theme-select");
+  const stored = getTheme();
+  theme.value = [...theme.options].some(option => option.value === stored) ? stored : "system";
+  theme.addEventListener("change", () => {
+    setTheme(theme.value);
+    window.dispatchEvent(new CustomEvent("birdscope:theme", { detail: theme.value }));
   });
-
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
-    if (!getTheme()) applyTheme(event.matches ? "dark" : "light");
-  });
-
-  const githubIcon = document.querySelector("[data-github-icon]");
-  if (githubIcon) githubIcon.innerHTML = icon("github", { size: 20 });
-
-  const repoUrl = getRepoUrl();
-  const repoLink = document.getElementById("repo-link");
-  if (repoLink) repoLink.href = repoUrl;
-  const footerRepo = document.getElementById("footer-repo");
-  if (footerRepo) footerRepo.href = repoUrl;
 
   const year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
