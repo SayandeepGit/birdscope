@@ -8,11 +8,12 @@ BirdScope is a location-aware birdwatching field guide. Search any place on Eart
 
 ## Features
 
-- **Location search & geolocation** — Type a city, town, or coordinates, or tap “Use my location”.
+- **Location search & geolocation** — Type a city, town, or decimal coordinates (for example, `17.46, 78.33`), or tap “Use my location”.
 - **Species list** — Birds ranked by how often they have been observed within your chosen radius (5–50 km).
 - **Species detail page** — Photos, Wikipedia summary, full taxonomy, IUCN conservation badge, and nearby sightings.
 - **Seasonal activity chart** — Monthly observation histogram so you know when to look.
-- **Interactive sightings map** — Leaflet map with recent research-grade observations pinned.
+- **Field checklist** — Switch to Checklist to mark birds you’ve seen. Each location and radius has a separate list in this browser. Export all checked birds, including filtered-out entries, as CSV with names, taxon IDs, the time you checked each bird (UTC), search area and radius. These are personal notes and are never submitted to iNaturalist.
+- **Interactive sightings map** — Filter up to 100 recent research-grade observations by common or scientific name. Grid and Checklist filter the species pages loaded so far.
 - **Favorites & dark mode** — Save birds you want to find again; your theme and favorites stay in this browser.
 - **Deep links** — Every species and location has a shareable URL.
 - **GitHub App bot** — Post `/bird <place>` in any issue or PR, or add the `bird` label, and the bot replies with a species table. A daily **Bird of the Day** is posted automatically.
