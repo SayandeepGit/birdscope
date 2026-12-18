@@ -1,7 +1,7 @@
 // BirdScope Service Worker - Cache-first strategy for static assets, network-first for API calls
 // Works on GitHub Pages subdirectory: https://sayandeepgit.github.io/birdscope/
 
-const CACHE_NAME = 'birdscope-v2';
+const CACHE_NAME = 'birdscope-v3';
 const BASE_PATH = '/birdscope'; // GitHub Pages repo name
 const MAX_CACHE_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_STRATEGIES = {
