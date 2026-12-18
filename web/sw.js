@@ -1,7 +1,7 @@
 // BirdScope Service Worker - Cache-first strategy for static assets, network-first for API calls
 // Works on GitHub Pages subdirectory: https://sayandeepgit.github.io/birdscope/
 
-const CACHE_NAME = 'birdscope-v1';
+const CACHE_NAME = 'birdscope-v2';
 const BASE_PATH = '/birdscope'; // GitHub Pages repo name
 const MAX_CACHE_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_STRATEGIES = {
@@ -37,6 +37,7 @@ const STATIC_ASSETS = [
   BASE_PATH + '/js/ui.js',
   BASE_PATH + '/js/utils.js',
   BASE_PATH + '/js/components/species-card.js',
+  BASE_PATH + '/js/components/checklist.js',
   BASE_PATH + '/js/views/home.js',
   BASE_PATH + '/js/views/explore.js',
   BASE_PATH + '/js/views/species.js',
@@ -102,7 +103,13 @@ self.addEventListener('install', (event) => {
       cache.put(new Request(BASE_PATH + '/offline.html'), new Response(OFFLINE_HTML, {
         headers: { 'Content-Type': 'text/html' }
       }));
-      return cache.addAll(STATIC_ASSETS);
+      // Optional icons and external CDNs must not block an app update.
+      const required = STATIC_ASSETS.filter(path => path.endsWith('.js') && path.startsWith(BASE_PATH)
+        || path === BASE_PATH + '/' || path === BASE_PATH + '/css/styles.css');
+      return Promise.all([
+        cache.addAll(required),
+        Promise.allSettled(STATIC_ASSETS.filter(path => !required.includes(path)).map(path => cache.add(path)))
+      ]);
     })
   );
   self.skipWaiting();
@@ -111,7 +118,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith('birdscope-v') && key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();

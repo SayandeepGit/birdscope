@@ -142,7 +142,20 @@ export function buildQuery(params) {
   return search.toString();
 }
 
+export function coordinatePlace(value) {
+  const pair = value.trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))$/);
+  if (!pair) return null;
+  const lat = Number(pair[1]);
+  const lng = Number(pair[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return { error: "Latitude must be between −90 and 90, and longitude between −180 and 180." };
+  }
+  const name = `${lat}, ${lng}`;
+  return { name, shortName: name, admin1: "Latitude, longitude", lat, lng };
+}
+
 export function parseLocation(query) {
+  if (!query.get("lat")?.trim() || !query.get("lng")?.trim()) return null;
   const lat = Number(query.get("lat"));
   const lng = Number(query.get("lng"));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;

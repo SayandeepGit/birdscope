@@ -1,3 +1,4 @@
+import { createChecklist } from "../components/checklist.js";
 import { getRecentObservations, getSpeciesNearby } from "../api.js";
 import { speciesCard, speciesHref } from "../components/species-card.js";
 import { icon } from "../icons.js";
@@ -66,7 +67,8 @@ export function renderExplore(container, _params, query) {
   let listController = null;
   let mapController = null;
   let map = null;
-  let mapLoaded = false;
+  let markers = [];
+  let listReady = false;
 
   container.innerHTML = `
     <section class="explore">
@@ -100,11 +102,13 @@ export function renderExplore(container, _params, query) {
             </select>
           </label>
           <div class="view-toggle" role="group" aria-label="Results view">
-            <button type="button" data-view="grid" class="is-active">${icon("grid", { size: 15 })} Grid</button>
-            <button type="button" data-view="map">${icon("map", { size: 15 })} Map</button>
+            <button type="button" data-view="grid" aria-pressed="true" class="is-active">${icon("grid", { size: 15 })} Grid</button>
+            <button type="button" data-view="list" aria-pressed="false">${icon("check", { size: 15 })} Checklist</button>
+            <button type="button" data-view="map" aria-pressed="false">${icon("map", { size: 15 })} Map</button>
           </div>
         </div>
 
+        <div class="checklist-panel" hidden></div>
         <p class="results-status" id="results-status" aria-live="polite"></p>
         <div id="results">${skeletonGrid(8)}</div>
 
@@ -123,6 +127,8 @@ export function renderExplore(container, _params, query) {
       </div>
     </section>`;
 
+  const panel = container.querySelector(".checklist-panel");
+  const renderChecklist = createChecklist(panel, location);
   const meta = container.querySelector("#explore-meta");
   const results = container.querySelector("#results");
   const status = container.querySelector("#results-status");
@@ -147,12 +153,29 @@ export function renderExplore(container, _params, query) {
     }
   };
 
+  const matchesName = (bird) =>
+    `${bird.commonName} ${bird.scientificName}`.toLowerCase().includes(filterText.trim().toLowerCase());
+
+  const filterMap = () => {
+    if (viewMode !== "map") return;
+    if (!map) {
+      status.textContent = "";
+      return;
+    }
+    let visible = 0;
+    for (const { marker, observation } of markers) {
+      if (matchesName(observation)) {
+        marker.addTo(map);
+        visible++;
+      } else {
+        marker.remove();
+      }
+    }
+    status.textContent = `Showing ${visible} of ${markers.length} recent sightings with coordinates.`;
+  };
+
   const filteredSpecies = () => {
-    const needle = filterText.trim().toLowerCase();
-    const list = needle
-      ? allSpecies.filter((species) =>
-          `${species.commonName} ${species.scientificName}`.toLowerCase().includes(needle))
-      : [...allSpecies];
+    const list = allSpecies.filter(matchesName);
     if (sortMode === "az") {
       list.sort((a, b) => a.commonName.localeCompare(b.commonName));
     } else {
@@ -162,6 +185,8 @@ export function renderExplore(container, _params, query) {
   };
 
   const renderResults = () => {
+    if (viewMode === "map") return filterMap();
+    if (!listReady) return;
     if (!allSpecies.length) {
       results.innerHTML = emptyState({
         iconName: "bird",
@@ -197,9 +222,13 @@ export function renderExplore(container, _params, query) {
       return;
     }
 
-    results.innerHTML = `<div class="species-grid">${list
-      .map((species, index) => speciesCard(species, { location, eager: index < 4 }))
-      .join("")}</div>`;
+    if (viewMode === "list") {
+      renderChecklist(results, list);
+    } else {
+      results.innerHTML = `<div class="species-grid">${list
+        .map((species, index) => speciesCard(species, { location, eager: index < 4 }))
+        .join("")}</div>`;
+    }
 
     if (filterText.trim()) {
       status.innerHTML = `Showing <strong>${formatNumber(list.length)}</strong> matching ${pluralize(list.length, "species", "species")} out of <strong>${formatNumber(allSpecies.length)}</strong> loaded.`;
@@ -233,6 +262,7 @@ export function renderExplore(container, _params, query) {
       });
       if (!alive) return;
 
+      listReady = true;
       total = data.total;
       allSpecies = nextPage === 1 ? data.species : [...allSpecies, ...data.species];
       page = nextPage;
@@ -269,7 +299,7 @@ export function renderExplore(container, _params, query) {
     }
 
     if (map && !force) {
-      window.setTimeout(() => map.invalidateSize(), 0);
+      window.setTimeout(() => map?.invalidateSize(), 0);
       return;
     }
 
@@ -277,7 +307,7 @@ export function renderExplore(container, _params, query) {
       map.remove();
       map = null;
     }
-    mapLoaded = false;
+    markers = [];
     mapLoading.hidden = false;
     mapLoading.textContent = "Loading recent sightings…";
 
@@ -313,15 +343,15 @@ export function renderExplore(container, _params, query) {
       );
 
       for (const observation of withCoords) {
-        window.L.circleMarker([observation.lat, observation.lng], {
+        const marker = window.L.circleMarker([observation.lat, observation.lng], {
           radius: 6,
           color: "#fffdf8",
           weight: 1.5,
           fillColor: "#1f5e4b",
           fillOpacity: 0.9,
         })
-          .bindPopup(mapPopup(observation, location), { maxWidth: 230 })
-          .addTo(map);
+          .bindPopup(mapPopup(observation, location), { maxWidth: 230 });
+        markers.push({ marker, observation });
       }
 
       if (withCoords.length) {
@@ -332,9 +362,9 @@ export function renderExplore(container, _params, query) {
         map.fitBounds(area.getBounds(), { padding: [26, 26] });
       }
 
-      mapLoaded = true;
+      filterMap();
       mapLoading.hidden = true;
-      window.setTimeout(() => map.invalidateSize(), 0);
+      window.setTimeout(() => map?.invalidateSize(), 0);
     } catch (error) {
       if (error.name === "AbortError" || !alive) return;
       console.error(error);
@@ -349,7 +379,14 @@ export function renderExplore(container, _params, query) {
 
   const setView = (nextView) => {
     viewMode = nextView;
-    viewButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.view === nextView));
+    panel.hidden = nextView !== "list";
+    sortSelect.closest("label").hidden = nextView === "map";
+    viewButtons.forEach((button) => {
+      const active = button.dataset.view === nextView;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    status.textContent = "";
     if (nextView === "map") {
       results.hidden = true;
       mapView.hidden = false;
@@ -357,12 +394,13 @@ export function renderExplore(container, _params, query) {
     } else {
       mapView.hidden = true;
       results.hidden = false;
-      if (map) window.setTimeout(() => map.invalidateSize(), 0);
     }
+    renderResults();
     updateLoadMore();
   };
 
   const onFilter = debounce(() => {
+    if (!alive) return;
     filterText = filterInput.value;
     renderResults();
   }, 160);
@@ -394,7 +432,7 @@ export function renderExplore(container, _params, query) {
     try {
       sessionStorage.setItem(
         "bs:explore-scroll",
-        JSON.stringify({ lat, lng, radius, scrollY: window.scrollY, ts: Date.now() }),
+        JSON.stringify({ lat, lng, radius, scrollY: window.scrollY, viewMode, filterText, sortMode, page, ts: Date.now() }),
       );
     } catch {
       /* ignore */
@@ -409,17 +447,31 @@ export function renderExplore(container, _params, query) {
       if (!parsed || Date.now() - parsed.ts > 5 * 60 * 1000) return null;
       if (Math.abs(parsed.lat - lat) > 0.001 || Math.abs(parsed.lng - lng) > 0.001 || parsed.radius !== radius) return null;
       sessionStorage.removeItem("bs:explore-scroll");
-      return parsed.scrollY;
+      return parsed;
     } catch {
       return null;
     }
   })();
 
-  loadPage(1).then(() => {
-    if (alive && Number.isFinite(savedScroll)) {
-      window.setTimeout(() => window.scrollTo({ top: savedScroll, behavior: "instant" }), 0);
+  if (savedScroll) {
+    filterInput.value = filterText = savedScroll.filterText || "";
+    sortSelect.value = sortMode = savedScroll.sortMode === "az" ? "az" : "count";
+    if (savedScroll.viewMode === "list") setView("list");
+  }
+
+  async function restoreResults() {
+    await loadPage(1);
+    if (!savedScroll) return;
+    while (alive && page < savedScroll.page && page * PAGE_SIZE < total) {
+      const previous = page;
+      await loadPage(page + 1);
+      if (page === previous) break;
     }
-  });
+    if (alive && Number.isFinite(savedScroll.scrollY)) {
+      window.scrollTo({ top: savedScroll.scrollY, behavior: "instant" });
+    }
+  }
+  restoreResults();
 
   return () => {
     alive = false;

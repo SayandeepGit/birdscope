@@ -2,7 +2,7 @@ import { geocodePlace, reverseGeocode } from "../api.js";
 import { icon } from "../icons.js";
 import { navigate } from "../router.js";
 import { addRecentLocation, getFavorites, getRecentLocations, setLastLocation, toggleFavorite } from "../storage.js";
-import { debounce, escapeHtml } from "../utils.js";
+import { coordinatePlace, debounce, escapeHtml } from "../utils.js";
 import { setButtonLoading, toast } from "../ui.js";
 import { speciesCard } from "../components/species-card.js";
 
@@ -105,9 +105,9 @@ export function renderHome(container) {
           <form class="location-search" id="home-search" role="search" novalidate>
             <div class="search-field">
               <span class="search-icon">${icon("search", { size: 20 })}</span>
-              <label class="sr-only" for="location-input">City or place</label>
-              <input id="location-input" type="text" placeholder="Try Kolkata, Seattle, or London" autocomplete="off"
-                aria-autocomplete="list" aria-controls="location-suggestions" aria-expanded="false" spellcheck="false">
+              <label class="sr-only" for="location-input">City, place or coordinates</label>
+              <input id="location-input" type="text" placeholder="Try Hyderabad or 17.46, 78.33" autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-controls="location-suggestions" aria-expanded="false" spellcheck="false">
               <div class="suggestions" id="location-suggestions" role="listbox" aria-label="Place suggestions" hidden></div>
             </div>
             <div class="search-actions">
@@ -217,6 +217,7 @@ export function renderHome(container) {
   const hideSuggestions = () => {
     suggestionsBox.hidden = true;
     input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
     activeIndex = -1;
   };
 
@@ -229,10 +230,14 @@ export function renderHome(container) {
     }
     suggestionsBox.innerHTML = suggestions.map((place, index) => `
       <button class="suggestion ${index === activeIndex ? "is-active" : ""}" type="button" role="option"
-        aria-selected="${index === activeIndex}" data-index="${index}">
+        id="place-${index}" aria-selected="${index === activeIndex}" data-index="${index}">
         <span class="suggestion-main">${escapeHtml(place.shortName)}</span>
         <span class="suggestion-sub">${escapeHtml([place.admin1, place.country].filter(Boolean).join(", "))}</span>
       </button>`).join("");
+    if (activeIndex >= 0) {
+      input.setAttribute("aria-activedescendant", `place-${activeIndex}`);
+      suggestionsBox.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
     suggestionsBox.hidden = false;
     input.setAttribute("aria-expanded", "true");
   };
@@ -247,7 +252,16 @@ export function renderHome(container) {
     searchController?.abort();
     searchController = new AbortController();
     try {
-      suggestions = await geocodePlace(query, searchController.signal);
+      const coords = coordinatePlace(query);
+      if (coords?.error) {
+        suggestionsBox.textContent = coords.error;
+        suggestionsBox.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        return;
+      }
+      const matches = coords ? [coords] : await geocodePlace(query, searchController.signal);
+      if (input.value.trim() !== query) return;
+      suggestions = matches;
       if (!alive) return;
       selected = null;
       activeIndex = suggestions.length ? 0 : -1;
@@ -278,6 +292,7 @@ export function renderHome(container) {
   };
 
   const submitSearch = async () => {
+    runSearch.cancel();
     const radius = Number(radiusSelect.value) || 25;
     if (selected) {
       chooseLocation(selected, radius);
@@ -294,12 +309,16 @@ export function renderHome(container) {
       return;
     }
 
+    const coords = coordinatePlace(query);
+    if (coords?.error) return toast(coords.error, "error");
+    if (coords) return chooseLocation(coords, radius);
+
     setButtonLoading(submitButton, true);
     searchController?.abort();
     searchController = new AbortController();
     try {
       const results = await geocodePlace(query, searchController.signal);
-      if (!alive) return;
+      if (!alive || input.value.trim() !== query) return;
       if (!results.length) {
         toast("No place found. Try a nearby city or a broader name.", "error");
         return;
@@ -318,6 +337,9 @@ export function renderHome(container) {
   });
 
   input.addEventListener("input", () => {
+    searchController?.abort();
+    suggestions = [];
+    hideSuggestions();
     selected = null;
     runSearch();
   });

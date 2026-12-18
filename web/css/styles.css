@@ -2579,3 +2579,58 @@ a.photo-credit:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Field checklist */
+.checklist-panel, .field-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.checklist-panel {
+  flex-wrap: wrap;
+  padding: 16px;
+  background: var(--primary-soft);
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+.checklist-panel p, .field-list i {
+  display: block;
+  margin: 2px 0 0;
+  font-size: .88rem;
+  color: var(--ink-soft);
+}
+.field-list {
+  list-style: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.field-list li + li { border-top: 1px solid var(--line); }
+.field-list li:has(:checked) { background: var(--primary-soft); }
+.field-list label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  flex: 1;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.field-list input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--primary);
+}
+.field-list a {
+  padding: 14px 12px 14px 0;
+  font-size: .88rem;
+  font-weight: 650;
+  color: var(--primary);
+}
+@media (max-width: 420px) {
+  .view-toggle button { padding: 9px 5px; gap: 4px; }
+}
