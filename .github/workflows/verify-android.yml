@@ -1,0 +1,23 @@
+name: Verify Android release
+on:
+  push:
+    branches: [android/prepare-v1-1]
+    paths: ['.github/workflows/verify-android.yml', 'android/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check original release identity and Android permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 'https://github.com/SayandeepGit/birdscope/releases/download/v1.0.0/BirdScope.apk' -o BirdScope.apk
+          echo '6454e39030a89a8abd300f80dc229565bb56a69349ab90a83b43624b6d95672b  BirdScope.apk' | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs BirdScope.apk | grep 'certificate SHA-256 digest'
+          "$tools/aapt" dump badging BirdScope.apk | grep -E '^(package:|uses-permission|sdkVersion|targetSdkVersion|launchable-activity)'
+          "$tools/aapt" dump resources --values BirdScope.apk | grep -Ei 'sayandeepgit|/birdscope|launcherIcon|splashScreen' | head -60 || true
