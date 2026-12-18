@@ -1,7 +1,7 @@
 import { escapeHtml, formatNumber, MONTHS } from "../utils.js";
 
 // Public server address only. Never put a Cornell key in the static site.
-const RECENT_URL = "";
+const RECENT_URL = "https://birdscope-ebird.onrender.com/recent";
 const EOD = "4fa7b334-ce0d-4e88-aaae-2e0c138d049e";
 const external = (href, label) =>
   `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)} ↗</a>`;
@@ -113,7 +113,8 @@ export function mountEbird(root, location, name = "") {
     }
     content.textContent = recent ? "Loading recent reports…" : "Loading archived records…";
     const endpoint = recent ? RECENT_URL : "https://api.gbif.org/v1/occurrence/search";
-    const timer = setTimeout(() => request.abort("timeout"), 15000);
+    // Free Render instances may need a minute to wake after inactivity.
+    const timer = setTimeout(() => request.abort("timeout"), recent ? 90000 : 15000);
     try {
       const response = await fetch(`${endpoint}?${params}`, { signal, referrerPolicy: "no-referrer", cache: "no-store" });
       if (!response.ok) throw new Error("Source unavailable");
