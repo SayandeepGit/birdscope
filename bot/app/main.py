@@ -6,6 +6,7 @@ import logging
 import os
 
 from .config import Settings
+from .ebird import app as ebird_app
 from .webhook import create_app
 
 settings = Settings.from_env()
@@ -17,6 +18,8 @@ logging.basicConfig(
 )
 
 app = create_app(settings=settings)
+if os.getenv("EBIRD_API_KEY"):
+    app.mount("/ebird", ebird_app)
 
 
 if __name__ == "__main__":
