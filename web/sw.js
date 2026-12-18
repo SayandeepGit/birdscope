@@ -1,7 +1,7 @@
 // BirdScope Service Worker - Cache-first strategy for static assets, network-first for API calls
 // Works on GitHub Pages subdirectory: https://sayandeepgit.github.io/birdscope/
 
-const CACHE_NAME = 'birdscope-v3';
+const CACHE_NAME = 'birdscope-v4';
 const BASE_PATH = '/birdscope'; // GitHub Pages repo name
 const MAX_CACHE_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_STRATEGIES = {
@@ -38,6 +38,7 @@ const STATIC_ASSETS = [
   BASE_PATH + '/js/utils.js',
   BASE_PATH + '/js/components/species-card.js',
   BASE_PATH + '/js/components/checklist.js',
+  BASE_PATH + '/js/components/ebird.js',
   BASE_PATH + '/js/views/home.js',
   BASE_PATH + '/js/views/explore.js',
   BASE_PATH + '/js/views/species.js',
@@ -139,6 +140,9 @@ self.addEventListener('fetch', (event) => {
 
   // Skip chrome-extension, data:, blob: URLs
   if (!url.protocol.startsWith('http')) return;
+
+  // Do not persist location queries or serve stale eBird responses.
+  if (url.hostname === 'api.gbif.org' || url.pathname.endsWith('/recent')) return;
 
   // Determine cache strategy
   const isApiCall = API_ORIGINS.some((origin) => url.origin === origin || url.origin.endsWith(origin.replace('https://', '')));

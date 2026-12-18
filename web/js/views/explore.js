@@ -1,3 +1,4 @@
+import { mountEbird } from "../components/ebird.js";
 import { createChecklist } from "../components/checklist.js";
 import { getRecentObservations, getSpeciesNearby } from "../api.js";
 import { speciesCard, speciesHref } from "../components/species-card.js";
@@ -78,7 +79,6 @@ export function renderExplore(container, _params, query) {
           <div class="explore-title">
             <p class="eyebrow">Field survey</p>
             <h1>Birds near <span>${escapeHtml(name)}</span></h1>
-            <p class="explore-meta" id="explore-meta">Loading species…</p>
           </div>
           <div class="explore-actions">
             <label>
@@ -88,6 +88,9 @@ export function renderExplore(container, _params, query) {
           </div>
         </div>
 
+        <section class="ebird-panel" aria-label="Local eBird records"></section>
+        <h2 class="guide-heading">iNaturalist field guide</h2>
+        <p class="explore-meta" id="explore-meta">Loading species…</p>
         <div class="toolbar">
           <div class="filter-field">
             ${icon("search", { size: 18 })}
@@ -127,6 +130,7 @@ export function renderExplore(container, _params, query) {
       </div>
     </section>`;
 
+  const stopEbird = mountEbird(container.querySelector(".ebird-panel"), location);
   const panel = container.querySelector(".checklist-panel");
   const renderChecklist = createChecklist(panel, location);
   const meta = container.querySelector("#explore-meta");
@@ -475,6 +479,7 @@ export function renderExplore(container, _params, query) {
 
   return () => {
     alive = false;
+    stopEbird();
     listController?.abort();
     mapController?.abort();
     onFilter.cancel();

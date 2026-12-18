@@ -1,3 +1,4 @@
+import { birdLinks, mountEbird } from "../components/ebird.js";
 import {
   getNearbyObservationCount,
   getRecentObservations,
@@ -38,6 +39,7 @@ export function renderSpecies(container, params, query) {
   const location = parseLocation(query);
   const controller = new AbortController();
   let alive = true;
+  let stopEbird;
 
   if (!Number.isFinite(taxonId)) {
     container.innerHTML = `<div class="container" style="padding:60px 0">${emptyState({
@@ -138,7 +140,7 @@ export function renderSpecies(container, params, query) {
       const badges = [
         conservationBadge(iucn),
         `<span class="badge badge-neutral">${icon("bird", { size: 14 })} ${escapeHtml(rankLabel)}</span>`,
-        `<span class="badge badge-neutral">${formatNumber(taxon.observations_count)} global sightings</span>`,
+        `<span class="badge badge-neutral">${formatNumber(taxon.observations_count)} global iNaturalist sightings</span>`,
       ].join("");
 
       const galleryPhotos = photos.slice(0, 8);
@@ -178,7 +180,7 @@ export function renderSpecies(container, params, query) {
         seasonalityMarkup = `
           <section class="panel">
             <div class="chart-head">
-              <h2 class="panel-title" style="margin-bottom:0">${icon("calendar")} When to look</h2>
+              <h2 class="panel-title" style="margin-bottom:0">${icon("calendar")} iNaturalist activity</h2>
               <span class="chart-caption">${location ? `Near ${escapeHtml(location.name)} · ` : "Worldwide · "}${year - 2}–${year}</span>
             </div>
             <div class="chart" role="img" aria-label="Monthly observations of ${escapeHtml(commonName)}">${bars}</div>
@@ -193,14 +195,14 @@ export function renderSpecies(container, params, query) {
       } else {
         seasonalityMarkup = `
           <section class="panel">
-            <h2 class="panel-title">${icon("calendar")} When to look</h2>
+            <h2 class="panel-title">${icon("calendar")} iNaturalist activity</h2>
             <p class="prose prose-empty">Not enough ${location ? "local " : ""}observations to chart seasonality yet.</p>
           </section>`;
       }
 
       const recentMarkup = location
         ? `<section class="panel">
-            <h2 class="panel-title">${icon("pin")} Recent nearby sightings</h2>
+            <h2 class="panel-title">${icon("pin")} Recent iNaturalist sightings</h2>
             ${recent.length
               ? `<div class="sighting-list">${recent.map((observation) => `
                   <div class="sighting">
@@ -230,8 +232,8 @@ export function renderSpecies(container, params, query) {
         : `<p class="prose prose-empty">Taxonomy data unavailable.</p>`;
 
       const stats = [
-        { value: formatNumber(taxon.observations_count), label: "Global sightings" },
-        location ? { value: nearbyCount === null ? "—" : formatNumber(nearbyCount), label: "Nearby sightings" } : null,
+        { value: formatNumber(taxon.observations_count), label: "Global iNaturalist sightings" },
+        location ? { value: nearbyCount === null ? "—" : formatNumber(nearbyCount), label: "Nearby iNaturalist sightings" } : null,
         { value: escapeHtml(rankLabel), label: "Taxon rank" },
         { value: formatNumber(photos.length), label: "Photos" },
       ].filter(Boolean);
@@ -267,9 +269,11 @@ export function renderSpecies(container, params, query) {
                   <button class="btn btn-secondary" type="button" data-share>${icon("share")} Copy link</button>
                   <a class="btn btn-ghost" href="https://www.inaturalist.org/taxa/${taxon.id}" target="_blank" rel="noopener">${icon("external")} iNaturalist</a>
                 </div>
+                <div class="bird-links">${birdLinks(scientificName)}</div>
               </div>
             </div>
 
+            ${location && scientificName ? '<section class="ebird-panel" aria-label="Local eBird records for this species"></section>' : ""}
             <div class="detail-grid">
               <div class="detail-main">
                 <section class="panel">
@@ -325,6 +329,9 @@ export function renderSpecies(container, params, query) {
           </div>
         </section>`;
 
+      if (location && scientificName) {
+        stopEbird = mountEbird(container.querySelector(".ebird-panel"), location, scientificName);
+      }
       const favoriteButton = container.querySelector(".favorite-button");
       favoriteButton?.addEventListener("click", () => {
         const savedNow = toggleFavorite(
@@ -384,6 +391,7 @@ export function renderSpecies(container, params, query) {
 
   return () => {
     alive = false;
+    stopEbird?.();
     controller.abort();
   };
 }

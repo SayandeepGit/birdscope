@@ -2341,3 +2341,42 @@ a.photo-credit:hover {
 @media (max-width: 420px) {
   .view-toggle button { padding: 9px 5px; gap: 4px; }
 }
+
+/* eBird reports and the Cornell archive */
+.ebird-panel {
+  margin: 24px 0 32px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.ebird-head, .bird-links, .ebird-sample li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.ebird-head, .ebird-sample li { justify-content: space-between; }
+.ebird-head h2, .guide-heading { font-size: 1.5rem; }
+.ebird-head select { width: auto; }
+.ebird-head span, .ebird-note, .bird-links, .ebird-sample {
+  font-size: .85rem;
+  color: var(--ink-soft);
+}
+.ebird-data, .bird-links, .ebird-panel details { margin-top: 12px; }
+.bird-links a, .ebird-panel summary { font-weight: 600; color: var(--primary); cursor: pointer; }
+.ebird-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 12px);
+  list-style: none;
+  margin: 18px 0 32px;
+  padding: 0;
+}
+.ebird-months li { position: relative; height: 56px; }
+.ebird-months span, .ebird-months small { position: absolute; width: 100%; }
+.ebird-months span { bottom: 0; background: var(--primary); border-radius: 3px 3px 0 0; }
+.ebird-months small { top: 100%; text-align: center; color: var(--ink-soft); font-size: clamp(.59rem, 2.5vw, .8rem); }
+.ebird-sample, .ebird-reports { max-height: 20rem; overflow-y: auto; padding: 0 6px; }
+.ebird-sample li, .ebird-reports article { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ebird-reports i, .ebird-reports article p { color: var(--ink-soft); font-size: .9rem; }

@@ -8,8 +8,10 @@ BirdScope is a location-aware birdwatching field guide. Search any place on Eart
 
 ## Features
 
+- **eBird** — Each location opens with an eBird panel. The archive shows monthly reporting activity and a sample of individual records. A configured server adds recent sightings and species-specific media links.
+
 - **Location search & geolocation** — Type a city, town, or decimal coordinates (for example, `17.46, 78.33`), or tap “Use my location”.
-- **Species list** — Birds ranked by how often they have been observed within your chosen radius (5–50 km).
+- **iNaturalist species list** — Birds ranked by how often they have been observed within your chosen radius (5–50 km).
 - **Species detail page** — Photos, Wikipedia summary, full taxonomy, IUCN conservation badge, and nearby sightings.
 - **Seasonal activity chart** — Monthly observation histogram so you know when to look.
 - **Field checklist** — Switch to Checklist to mark birds you’ve seen. Each location and radius has a separate list in this browser. Export all checked birds, including filtered-out entries, as CSV with names, taxon IDs, the time you checked each bird (UTC), search area and radius. These are personal notes and are never submitted to iNaturalist.
@@ -21,13 +23,28 @@ BirdScope is a location-aware birdwatching field guide. Search any place on Eart
 
 ## Data sources
 
+- **[eBird.org](https://ebird.org) / Cornell Lab of Ornithology** — [eBird Observation Dataset via GBIF](https://www.gbif.org/dataset/4fa7b334-ce0d-4e88-aaae-2e0c138d049e) and optional recent observations from the eBird API.
+- **Xeno-canto and Macaulay Library** — External media links. Audio and photographs remain on the providers’ sites.
 - **iNaturalist API** — Species counts, observations, taxonomy, photos, conservation statuses, and seasonality histograms.
 - **Wikipedia REST API** — Plain-language species summaries.
 - **Open-Meteo Geocoding** — Place name → coordinates.
 - **BigDataCloud** — Reverse geocoding for “my location”.
 - **OpenStreetMap / Leaflet** — Base map tiles.
 
-All data is public, free, and attribution is included in the app.
+### Using eBird
+
+The static site works without credentials. The archive query restricts GBIF results to the Cornell dataset, using a 48-sided approximation of the radius and a scientific-name filter on species profiles. The monthly totals cover all years. The 20 example records are a sample, not a chronological list. Searches crossing a pole or the date line are unavailable in this panel. The archive updates annually. Reporting effort varies, so these counts cannot establish abundance. BirdScope keeps iNaturalist records and counts separate.
+
+### Optional recent reports
+
+1. Request a [personal eBird API key](https://ebird.org/api/keygen) and review [Cornell’s API terms](https://www.birds.cornell.edu/home/ebird-api-terms-of-use/) for noncommercial use and attribution.
+2. In the existing bot hosting environment set `EBIRD_API_KEY` as a secret and `BIRDSCOPE_BASE_URL` to the Pages URL. Redeploy the bot. Alternatively run `uvicorn app.ebird:app --host 0.0.0.0 --port 8000` from `bot/` with the same environment variables and dependencies. This standalone option needs no GitHub credentials.
+3. Set `RECENT_URL` in `web/js/components/ebird.js` to the public HTTPS endpoint, e.g. `https://YOUR-SERVER/ebird/recent` for the bot or `https://YOUR-SERVER/recent` for standalone. Bump `CACHE_NAME` in `web/sw.js` before republishing Pages. Never put the key in GitHub, the URL, or the web files.
+
+When configured, the panel starts with the past 14 days. The API returns the latest report per species, not all observations. The search center is rounded to two decimal places. Species profiles filter recent reports by exact scientific name, so taxonomy differences can leave a profile empty. Recent results link to eBird profiles and the corresponding Macaulay Library catalog. Archive-only profiles link to general eBird and Macaulay search, plus species searches on Xeno-canto and GBIF.
+
+The server keeps up to 128 searches in memory for ten minutes and limits upstream requests to 20 per minute per worker. Origin checks limit browser access but cannot authenticate clients. Monitor usage and set deployment-wide limits at the host. Disable or redact query logging if precise search history should not be retained.
+
 
 ## Quick start (local)
 
@@ -202,4 +219,4 @@ birdscope/
 
 MIT — see [LICENSE](LICENSE).
 
-Photos and observation data belong to their iNaturalist contributors. BirdScope only displays them with attribution.
+The MIT license covers the code. Observation data and media retain their respective source licenses and credits.
