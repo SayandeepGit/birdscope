@@ -2,7 +2,7 @@ import unittest
 
 import httpx
 
-from app.ebird import create_ebird_app
+from bot.app.ebird import create_ebird_app
 
 
 class TestEBird(unittest.IsolatedAsyncioTestCase):
