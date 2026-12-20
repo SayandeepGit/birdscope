@@ -14,3 +14,4 @@ zip -q -j -0 build/base.apk build/dex/classes.dex
 "$T/zipalign" -P 16 -f 4 build/base.apk output/BirdScope-2.0.0-unsigned.apk
 "$T/aapt" dump badging output/*.apk | head -30 || true
 cp Sign-BirdScope.cmd output/
+(cd output && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)

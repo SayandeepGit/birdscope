@@ -1,7 +1,7 @@
 name: Native BirdScope
 on:
   push:
-    branches: [android/native-2]
+    branches: [android/native-2, main]
     paths: ['native/**', '.github/workflows/native.yml']
   workflow_dispatch:
 permissions:

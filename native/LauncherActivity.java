@@ -198,7 +198,13 @@ public class LauncherActivity extends Activity implements LocationListener {
             try(Cursor c=journal.rows()){
                 while(c.moveToNext()){
                     Bird b=match(c.getString(1),"",c.getString(0),c.getString(2));
-                    b.extra=c.getString(3).split("T")[0]+"  ·  "+c.getString(4);
+                    String stamp=c.getString(3);
+                    try{
+                        SimpleDateFormat iso=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US);
+                        iso.setTimeZone(TimeZone.getTimeZone("UTC"));
+                        stamp=new SimpleDateFormat("dd MMM yyyy",Locale.ENGLISH).format(iso.parse(stamp));
+                    }catch(Exception ignored){}
+                    b.extra=stamp+(c.getString(4).isEmpty()?"":"  ·  "+c.getString(4));
                     b.notes=c.getString(6);b.site=c.getString(4);b.row=c.getLong(7);
                     shown.add(b);unique.add(b.sci);
                 }
@@ -418,7 +424,7 @@ public class LauncherActivity extends Activity implements LocationListener {
             else toast("Enable location or enter a city.");
         }catch(Exception e){stopGPS();toast("Location unavailable. Enter a city.");}
     }
-    void stopGPS(){main.removeCallbacks(timeout);if(gps!=null)gps.removeUpdates(this);}
+    void stopGPS(){main.removeCallbacks(timeout);if(gps!=null)try{gps.removeUpdates(this);}catch(SecurityException ignored){}}
     @Override protected void onPause(){stopGPS();super.onPause();}
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] results){
         super.onRequestPermissionsResult(code,p,results);
