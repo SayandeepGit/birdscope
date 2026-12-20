@@ -77,3 +77,23 @@ jobs:
           name: BirdScope-1.1.0-signing-kit
           path: output/
           retention-days: 30
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check official Windows SDK archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'https://dl.google.com/android/repository/'
+          [xml]$index = (Invoke-WebRequest ($base + 'repository2-3.xml')).Content
+          $package = $index.SelectSingleNode("//*[local-name()='remotePackage' and @path='build-tools;36.0.0']")
+          $file = ($package.archives.archive | Where-Object { $_.'host-os' -eq 'windows' }).complete
+          if ($file.url -notmatch '^build-tools_r36[.0-9]*-?_*windows.zip$') { throw "Unexpected SDK file $($file.url)" }
+          Write-Output $file.OuterXml
+          curl.exe -fsSL --retry 2 ($base + $file.url) -o sdk.zip
+          if ((Get-FileHash sdk.zip -Algorithm SHA1).Hash -ne $file.checksum.InnerText -and (Get-FileHash sdk.zip -Algorithm SHA1).Hash -ne $file.checksum) { throw 'Checksum mismatch' }
+          Write-Output (Get-FileHash sdk.zip).Hash
