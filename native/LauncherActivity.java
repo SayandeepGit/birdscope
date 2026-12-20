@@ -282,7 +282,7 @@ public class LauncherActivity extends Activity implements LocationListener {
         gap(card,18);card.addView(label("ONLINE RESOURCES",12,DIM));
         if(b.code.matches("[A-Za-z0-9]+")){
             link(card,"eBird species account","https://ebird.org/species/"+b.code);
-            link(card,"Macaulay Library photos","https://media.ebird.org/catalog?taxonCode="+b.code+"&mediaType=photo");
+            link(card,"Macaulay Library photos","https://ebird.org/media/catalog?taxonCode="+b.code+"&mediaType=photo");
         }
         link(card,"Xeno-canto recordings","https://xeno-canto.org/explore?query="+Uri.encode(b.sci));
         if(b.gbif.matches("[0-9]+"))link(card,"GBIF distribution","https://www.gbif.org/species/"+b.gbif);

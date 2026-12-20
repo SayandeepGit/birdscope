@@ -7,7 +7,7 @@ cp launcher.png res/drawable-nodpi/mark.png
 cp launcher.png res/mipmap-xxxhdpi/bird.png
 "$T/aapt2" compile --dir res -o build/res.zip
 "$T/aapt2" link -I "$J" --manifest AndroidManifest.xml -A assets --java build/gen -o build/base.apk build/res.zip
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$J" -d build/classes *.java build/gen/com/birdscope/app/R.java
+javac -encoding UTF-8 --release 8 -classpath "$J" -d build/classes *.java build/gen/com/birdscope/app/R.java
 jar cf build/classes.jar -C build/classes .
 "$T/d8" --min-api 24 --lib "$J" --output build/dex build/classes.jar
 zip -q -j -0 build/base.apk build/dex/classes.dex
