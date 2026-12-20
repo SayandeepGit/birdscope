@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 title BirdScope 1.1.0 - Local Android signer
 pushd "%~dp0" || exit /b 1
 set "APK=BirdScope-1.1.0-unsigned.apk"
@@ -25,7 +26,7 @@ if errorlevel 2 goto done
 if not errorlevel 1 goto done
 mkdir "%BS_TEMP%" || goto done
 echo Downloading and checking Java...
-call :fetch "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%%2B2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip" "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1" java
+call :fetch "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1+2/OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip" "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1" java
 if errorlevel 1 goto failed
 echo Downloading and checking Android Build-Tools...
 call :fetch "https://dl.google.com/android/repository/build-tools_r36_windows.zip" "AA1095CB14D83E483818A748A2C06FAAEB8E601561B06A356A119A1B2CA280D3" sdk
@@ -60,5 +61,5 @@ exit /b %EXITCODE%
 :fetch
 curl.exe --fail --silent --show-error --location --retry 2 --proto "=https" --proto-redir "=https" "%~1" --output "%BS_TEMP%\%~3.zip"
 if errorlevel 1 exit /b 1
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $file=Join-Path $env:BS_TEMP '%~3.zip'; if ((Get-FileHash -LiteralPath $file).Hash -ne '%~2') { throw 'Tool checksum failed' }; Expand-Archive -LiteralPath $file -DestinationPath (Join-Path $env:BS_TEMP '%~3')"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $file=Join-Path $env:BS_TEMP '%~3.zip'; if ((Get-FileHash -LiteralPath $file).Hash -ne '%~2') { throw 'Tool checksum failed' }; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($file,(Join-Path $env:BS_TEMP '%~3'))"
 exit /b %errorlevel%
