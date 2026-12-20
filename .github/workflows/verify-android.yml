@@ -68,32 +68,40 @@ jobs:
               assert dex(old) and dex(old) == dex(new), "Executable code changed"
               assert new.testzip() is None
           PY
-          cp android/Sign-BirdScope.ps1 android/README.md output/
+          cp android/Sign-BirdScope.ps1 android/README.md android/Sign-BirdScope.cmd output/
           cd output
           sha256sum *.apk > SHA256SUMS
           cat SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: BirdScope-1.1.0-signing-kit
+          name: BirdScope-1.1.0-Windows
           path: output/
           retention-days: 30
   windows:
+    needs: inspect
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-      - name: Check official Windows SDK archive
+          name: BirdScope-1.1.0-Windows
+      - name: Test Windows helper with a disposable key
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $base = 'https://dl.google.com/android/repository/'
-          [xml]$index = (Invoke-WebRequest ($base + 'repository2-3.xml')).Content
-          $package = $index.SelectSingleNode("//*[local-name()='remotePackage' and @path='build-tools;36.0.0']")
-          $file = ($package.archives.archive | Where-Object { $_.'host-os' -eq 'windows' }).complete
-          if ($file.url -notmatch '^build-tools_r36[.0-9]*-?_*windows.zip$') { throw "Unexpected SDK file $($file.url)" }
-          Write-Output $file.OuterXml
-          curl.exe -fsSL --retry 2 ($base + $file.url) -o sdk.zip
-          if ((Get-FileHash sdk.zip -Algorithm SHA1).Hash -ne $file.checksum.InnerText -and (Get-FileHash sdk.zip -Algorithm SHA1).Hash -ne $file.checksum) { throw 'Checksum mismatch' }
-          Write-Output (Get-FileHash sdk.zip).Hash
+          # No private release credentials in CI. Replace the interactive inputs in a temporary test copy.
+          keytool -genkeypair -keystore test.jks -storepass test-only-123 -keypass test-only-123 -alias test -dname 'CN=Test' -keyalg RSA -validity 2
+          if ($LASTEXITCODE) { throw 'Fixture creation failed' }
+          keytool -exportcert -keystore test.jks -storepass test-only-123 -alias test -file test.der
+          $cert = (Get-FileHash test.der).Hash
+          $script = (Get-Content Sign-BirdScope.cmd -Raw).Replace("choice /C YN", "rem choice /C YN")
+          $script = $script -replace '(?m)^rem choice .*$', 'cmd /c exit 1'
+          $script = $script -replace '(?m)^pause\s*$', 'rem pause'
+          $script = $script -replace "Add-Type -AssemblyName System.Windows.Forms; .*?; & ", "& "
+          $script = $script.Replace('$d.FileName','test.jks --ks-pass pass:test-only-123')
+          $script = $script -replace 'EXPECTED=[a-f0-9]{64}', ("EXPECTED=" + $cert)
+          if ($script.Contains('ShowDialog') -or !$script.Contains('test.jks')) { throw 'Missing fixture' }
+          Set-Content -Path check.cmd -Value $script -Encoding ascii
+          cmd /d /c check.cmd
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path 'BirdScope-1.1.0.apk')) { throw 'Windows smoke test failed' }
+          if ((Get-Content Sign-BirdScope.cmd -Raw).Contains($cert)) { throw 'Test certificate should never be shipped' }
