@@ -266,11 +266,6 @@ public class LauncherActivity extends Activity implements LocationListener {
         card.addView(title(b.name));card.addView(label(b.sci,17,MINT));gap(card,10);
         if(!b.extra.isEmpty())card.addView(label(b.extra,15,GOLD));
         if(!b.notes.isEmpty())card.addView(label(b.notes,16,WHITE));
-        if(!b.family.isEmpty())card.addView(label(b.group+"  ·  "+b.family+"\n"+b.order,14,DIM));
-        if(!b.range.isEmpty()){
-            gap(card,14);card.addView(label("RANGE   /   AVILIST",12,MINT));gap(card,5);
-            card.addView(label(b.range,16,WHITE));
-        }
         gap(card,14);
         AlertDialog a=sheet(card);
         card.addView(button("Log sighting",true,()->{a.dismiss();record(b);}));
@@ -279,6 +274,12 @@ public class LauncherActivity extends Activity implements LocationListener {
         if(b.row>0)card.addView(button("Delete sighting",false,()->new AlertDialog.Builder(this)
             .setMessage("Delete this journal entry?").setNegativeButton("Cancel",null)
             .setPositiveButton("Delete",(d,i)->{journal.db.delete("entries","rowid=?",new String[]{""+b.row});a.dismiss();refresh();}).show()));
+        gap(card,14);
+        if(!b.family.isEmpty())card.addView(label(b.group+"  ·  "+b.family+"\n"+b.order,14,DIM));
+        if(!b.range.isEmpty()){
+            gap(card,14);card.addView(label("RANGE   /   AVILIST",12,MINT));gap(card,5);
+            card.addView(label(b.range,16,WHITE));
+        }
         gap(card,18);card.addView(label("ONLINE RESOURCES",12,DIM));
         if(b.code.matches("[A-Za-z0-9]+")){
             link(card,"eBird species account","https://ebird.org/species/"+b.code);

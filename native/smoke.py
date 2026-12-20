@@ -17,13 +17,13 @@ def find(label,tap=True):
         if not xml.startswith('<?xml'): continue
         nodes=list(ET.fromstring(xml).iter('node'))
         for n in nodes:
-            if label in (n.get('text'),n.get('content-desc'),n.get('class')):
+            if label.lower() in [n.get(k,'').lower() for k in ['text','content-desc','class']]:
                 if tap:
                     x,y,a,b=map(int,re.findall(r'\d+',n.get('bounds')))
                     shell('input','tap',str((x+a)//2),str((y+b)//2))
                 print('Found',label,flush=True)
                 return
-    print(xml[:2500],shell('logcat','-d','-b','crash')[-2000:])
+    print([(n.get('text'),n.get('bounds')) for n in nodes],shell('logcat','-d','-b','crash')[-2000:])
     snap('failure')
     raise AssertionError(label)
 
@@ -48,7 +48,11 @@ find('Common Kingfisher')
 find('Log sighting',False)
 snap('species')
 find('Log sighting')
+find('android.widget.EditText')
 shell('input','text','Hyderabad')
+time.sleep(.8)
+if 'mInputShown=true' in shell('dumpsys','input_method'):
+    shell('input','keyevent','KEYCODE_BACK')
 find('Save sighting')
 find('Field journal',False)
 shell('am','force-stop','com.birdscope.app')
