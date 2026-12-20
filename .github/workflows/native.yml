@@ -32,3 +32,67 @@ jobs:
           curl -fsSL --retry 3 https://codeload.github.com/alchaincyf/huashu-bird-sticker/tar.gz/42b4c9fd9a8501d1e36f898929f3f932fdfa83cc | tar xz --strip-components=1 -C "$RUNNER_TEMP/source"
           python3 guide.py "$RUNNER_TEMP/source"
       - run: du -sh native/assets && ls "$ANDROID_HOME/build-tools" && head -1 native/assets/birds.tsv
+      - name: Build native Android APK
+        working-directory: native
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BirdScope-2.0.0-Windows
+          path: native/output/
+          if-no-files-found: error
+  emulator:
+    needs: inspect
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: BirdScope-2.0.0-Windows
+      - name: Sign disposable test copy
+        run: |
+          sudo chmod 666 /dev/kvm
+          keytool -genkeypair -keystore test.jks -alias test -storepass test-only-123 -keypass test-only-123 -dname CN=Test -keyalg RSA -validity 2
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks test.jks --ks-pass pass:test-only-123 --out sample.apk BirdScope-2.0.0-unsigned.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: python3 native/smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-previews
+          path: '*.png'
+  windows:
+    needs: inspect
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BirdScope-2.0.0-Windows
+      - name: Test Windows helper with a disposable key
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # No private release credentials in CI. Replace the interactive inputs in a temporary test copy.
+          keytool -genkeypair -keystore test.jks -storepass test-only-123 -keypass test-only-123 -alias test -dname 'CN=Test' -keyalg RSA -validity 2
+          if ($LASTEXITCODE) { throw 'Fixture creation failed' }
+          keytool -exportcert -keystore test.jks -storepass test-only-123 -alias test -file test.der
+          $cert = (Get-FileHash test.der).Hash
+          $script = (Get-Content Sign-BirdScope.cmd -Raw).Replace("choice /C YN", "rem choice /C YN")
+          $script = $script -replace '(?m)^rem choice .*$', 'cmd /c exit 1'
+          $script = $script -replace '(?m)^pause\s*$', 'rem pause'
+          $script = $script -replace "Add-Type -AssemblyName System.Windows.Forms; .*?; & ", "& "
+          $script = $script.Replace('$d.FileName','test.jks --ks-pass pass:test-only-123')
+          $script = $script -replace 'EXPECTED=[a-f0-9]{64}', ("EXPECTED=" + $cert)
+          if ($script.Contains('ShowDialog') -or !$script.Contains('test.jks')) { throw 'Missing fixture' }
+          Set-Content -Path check.cmd -Value $script -Encoding ascii
+          cmd /d /c check.cmd
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path 'BirdScope-2.0.0.apk')) { throw 'Windows smoke test failed' }
+          if ((Get-Content Sign-BirdScope.cmd -Raw).Contains($cert)) { throw 'Test certificate should never be shipped' }

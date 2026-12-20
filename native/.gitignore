@@ -1,0 +1,8 @@
+assets/
+build/
+output/
+res/drawable-nodpi/
+res/mipmap-xxxhdpi/
+*.keystore
+*.jks
+signing-key-info.txt
