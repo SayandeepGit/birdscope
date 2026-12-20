@@ -1,0 +1,33 @@
+name: Native BirdScope
+on:
+  push:
+    branches: [android/native-2]
+    paths: ['native/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare offline data
+        working-directory: native
+        run: |
+          python3 -m pip install --quiet openpyxl pillow
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          curl -LsS --max-time 15 'https://api.inaturalist.org/v1/taxa?q=Corvus%20splendens&per_page=1' | head -c 300 || true
+          curl -fsSL --retry 2 'https://www.avilist.org/wp-content/uploads/2026/10/AviList-v2026-20Oct2026-extended-version.xlsx' -o birds.xlsx
+          sha256sum birds.xlsx
+          python3 - <<'PY'
+          import openpyxl
+          sheet=openpyxl.load_workbook("birds.xlsx",read_only=True).worksheets[0]
+          for row in sheet.iter_rows(max_row=4,values_only=True): print(str(row)[:1500])
+          PY
