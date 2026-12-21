@@ -75,7 +75,7 @@ public class LauncherActivity extends Activity implements LocationListener {
         return v;
     }
     TextView title(String s){
-        TextView v=label(s,33,WHITE); v.setTypeface(Typeface.SERIF,Typeface.BOLD); pad(v,0,6);return v;
+        TextView v=label(s,30,WHITE); v.setTypeface(Typeface.SERIF,Typeface.BOLD); pad(v,0,6);return v;
     }
     TextView button(String s,boolean active,Runnable r){
         TextView b=label(s,14,active?INK:MINT); b.setTypeface(Typeface.DEFAULT_BOLD);
@@ -90,6 +90,7 @@ public class LauncherActivity extends Activity implements LocationListener {
     }
     final int[] symbols={R.drawable.ic_guide,R.drawable.ic_near,R.drawable.ic_star,R.drawable.ic_book};
     TextView empty;
+    LinearLayout emptyPanel;
     LinearLayout nav;
     android.graphics.drawable.Drawable icon(int id,int size,int color){
         android.graphics.drawable.Drawable d=getDrawable(id).mutate();
@@ -113,7 +114,7 @@ public class LauncherActivity extends Activity implements LocationListener {
         row.addView(left,new LinearLayout.LayoutParams(0,-1,1));
         row.addView(new Space(this),dp(12),1);
         row.addView(right,new LinearLayout.LayoutParams(0,-1,1));
-        parent.addView(row,-1,-2);
+        parent.addView(row,-1,dp(52));
     }
     TextView action(String text,int id,Runnable run){
         TextView v=button(text,false,run);
@@ -157,12 +158,12 @@ public class LauncherActivity extends Activity implements LocationListener {
     }
     void emptyState(){
         boolean blank=shown.isEmpty() && (tab!=1||(!busy&&notice.isEmpty()&&!prefs.contains("rows")));
-        empty.setVisibility(blank?View.VISIBLE:View.GONE);
+        emptyPanel.setVisibility(blank?View.VISIBLE:View.GONE);
         status.setVisibility(blank?View.GONE:View.VISIBLE);
         list.setVisibility(blank?View.GONE:View.VISIBLE);
         if(!blank)return;
         String message;
-        if(tab==1) message="Find recent sightings\nYour last eBird search stays available offline.";
+        if(tab==1) message="Find recent sightings\nLast results available offline.";
         else if(tab==3) message="Start your field journal\nOpen a bird and tap Log sighting.";
         else if(tab==2 && search.length()==0) message="No saved birds yet\nTap a star in the guide to save a bird.";
         else message="No matching birds\nTry a different name or family.";
@@ -263,8 +264,11 @@ public class LauncherActivity extends Activity implements LocationListener {
         empty.setCompoundDrawables(null,icon(symbols[tab],34,MINT),null,null);
         empty.setCompoundDrawablePadding(dp(18));
         pad(empty,12,0);
-        empty.setVisibility(View.GONE);
-        body.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
+        emptyPanel=box(false);
+        emptyPanel.setGravity(Gravity.CENTER);
+        emptyPanel.addView(empty,-1,-2);
+        emptyPanel.setVisibility(View.GONE);
+        body.addView(emptyPanel,new LinearLayout.LayoutParams(-1,0,1));
         status=label("",13,DIM);pad(status,0,13);body.addView(status);
         list=new ListView(this);list.setDivider(new android.graphics.drawable.ColorDrawable(LINE));
         list.setDividerHeight(1);list.setAdapter(new Rows());
@@ -303,7 +307,7 @@ public class LauncherActivity extends Activity implements LocationListener {
                     shown.add(b);unique.add(b.sci);
                 }
             }
-            status.setText(shown.isEmpty()?"Open a bird and tap Log sighting to start.":shown.size()+" sightings  ·  "+unique.size()+" species  ·  On this device");
+            status.setText(shown.isEmpty()?"Open a bird and tap Log sighting to start.":shown.size()+(shown.size()==1?" sighting":" sightings")+"  ·  "+unique.size()+" species  ·  On this device");
         } else reports();
         emptyState();
         ((Rows)list.getAdapter()).notifyDataSetChanged();
@@ -362,7 +366,7 @@ public class LauncherActivity extends Activity implements LocationListener {
         hide();
         LinearLayout card=box(false);ImageView pic=new ImageView(this);image(pic,b);
         card.addView(pic,-1,dp(156));card.addView(label(b.id>=0?"AI illustration  ·  Verify field marks":"Unmatched report",12,DIM));
-        card.addView(title(b.name));card.addView(label(b.sci,17,MINT));gap(card,10);
+        TextView birdTitle=title(b.name);birdTitle.setTextSize(26);card.addView(birdTitle);card.addView(label(b.sci,17,MINT));gap(card,10);
         if(!b.extra.isEmpty())card.addView(label(b.extra,15,GOLD));
         if(!b.notes.isEmpty())card.addView(label(b.notes,16,WHITE));
         gap(card,14);
@@ -456,8 +460,8 @@ public class LauncherActivity extends Activity implements LocationListener {
         gap(body,12);
         body.addView(button("Search",true,()->{hide();stopGPS();lookup(place.trim(),radius);}));
         gap(body,12);
-        TextView hint=label("eBird · Past 14 days · Search sends rounded coordinates",12,DIM);
-        hint.setGravity(Gravity.CENTER);body.addView(hint);
+        TextView hint=label("eBird · Last 14 days\nSearch sends rounded coordinates.",12,DIM);
+        hint.setGravity(Gravity.CENTER);hint.setLineSpacing(dp(3),1);body.addView(hint);
     }
     void reports(){
         String summary="Search online to keep a list for offline use.";
