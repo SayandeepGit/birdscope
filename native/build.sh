@@ -11,7 +11,7 @@ javac -encoding UTF-8 --release 8 -classpath "$J" -d build/classes *.java build/
 jar cf build/classes.jar -C build/classes .
 "$T/d8" --min-api 24 --lib "$J" --output build/dex build/classes.jar
 zip -q -j -0 build/base.apk build/dex/classes.dex
-"$T/zipalign" -P 16 -f 4 build/base.apk output/BirdScope-2.0.0-unsigned.apk
+"$T/zipalign" -P 16 -f 4 build/base.apk output/BirdScope-2.0.1-unsigned.apk
 "$T/aapt" dump badging output/*.apk | head -30 || true
 cp Sign-BirdScope.cmd output/
 (cd output && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)

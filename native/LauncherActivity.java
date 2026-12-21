@@ -79,14 +79,98 @@ public class LauncherActivity extends Activity implements LocationListener {
     }
     TextView button(String s,boolean active,Runnable r){
         TextView b=label(s,14,active?INK:MINT); b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setMinHeight(dp(48)); b.setGravity(Gravity.CENTER); pad(b,8,8);
-        b.setBackground(shape(active?MINT:PANEL,0,16));
+        b.setMinHeight(dp(50)); b.setGravity(Gravity.CENTER); pad(b,8,8);
+        surface(b,active?MINT:PANEL,active?0:LINE,12);
         b.setFocusable(true); b.setOnClickListener(v->r.run()); return b;
     }
     EditText input(String hint,String value){
         EditText e=new EditText(this); e.setSingleLine(); e.setTextSize(16); e.setHint(hint);
-        e.setTextColor(WHITE); e.setHintTextColor(DIM); e.setBackground(shape(PANEL,LINE,15));
+        e.setTextColor(WHITE); e.setHintTextColor(DIM); e.setBackground(shape(PANEL,LINE,12));
         e.setMinHeight(dp(52)); pad(e,14,8); e.setText(value); return e;
+    }
+    final int[] symbols={R.drawable.ic_guide,R.drawable.ic_near,R.drawable.ic_star,R.drawable.ic_book};
+    TextView empty;
+    LinearLayout nav;
+    android.graphics.drawable.Drawable icon(int id,int size,int color){
+        android.graphics.drawable.Drawable d=getDrawable(id).mutate();
+        d.setTint(color);
+        d.setBounds(0,0,dp(size),dp(size));
+        return d;
+    }
+    void surface(View v,int fill,int stroke,int radius){
+        v.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x33a4cbbb),
+            shape(fill,stroke,radius),shape(WHITE,0,radius)));
+    }
+    void pair(LinearLayout parent,View left,View right){
+        android.content.res.Configuration config=getResources().getConfiguration();
+        if(config.screenWidthDp<310 || config.fontScale>1.18f){
+            parent.addView(left);gap(parent,12);parent.addView(right);
+            return;
+        }
+        LinearLayout row=box(true);
+        row.setBaselineAligned(false);
+        row.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        row.addView(new Space(this),dp(12),1);
+        row.addView(right,new LinearLayout.LayoutParams(0,-1,1));
+        parent.addView(row,-1,-2);
+    }
+    TextView action(String text,int id,Runnable run){
+        TextView v=button(text,false,run);
+        v.setTextSize(13);
+        v.setCompoundDrawablePadding(dp(6));
+        v.setCompoundDrawables(icon(id,18,MINT),null,null,null);
+        v.setPadding(dp(10),dp(9),dp(10),dp(9));
+        return v;
+    }
+    void navigation(){
+        View rule=new View(this);rule.setBackgroundColor(LINE);root.addView(rule,-1,dp(1));
+        nav=box(true);nav.setBaselineAligned(false);
+        for(int i=0;i<4;i++){
+            int target=i;
+            boolean active=i==tab;
+            int tint=active?MINT:DIM;
+            TextView item=label(tabs[i],12,tint);
+            item.setGravity(Gravity.CENTER);
+            item.setTypeface(Typeface.create("sans-serif-medium",0));
+            item.setCompoundDrawables(null,icon(symbols[i],22,tint),null,null);
+            item.setCompoundDrawablePadding(dp(5));
+            item.setSelected(active);
+            item.setMinHeight(dp(64));pad(item,1,8);
+            item.setFocusable(true);
+            surface(item,INK,0,12);
+            item.setOnClickListener(v->{if(target!=tab)show(target);else list.smoothScrollToPosition(0);});
+            nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
+        }
+        root.addView(nav);
+    }
+    void searchStyle(int symbol){
+        search.setCompoundDrawables(icon(symbol,20,DIM),null,null,null);
+        search.setCompoundDrawablePadding(dp(10));
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v,id,event)->{
+            if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
+            hide();
+            if(tab==1){stopGPS();lookup(place.trim(),radius);}
+            return true;
+        });
+    }
+    void emptyState(){
+        boolean blank=shown.isEmpty() && (tab!=1||(!busy&&notice.isEmpty()&&!prefs.contains("rows")));
+        empty.setVisibility(blank?View.VISIBLE:View.GONE);
+        status.setVisibility(blank?View.GONE:View.VISIBLE);
+        list.setVisibility(blank?View.GONE:View.VISIBLE);
+        if(!blank)return;
+        String message;
+        if(tab==1) message="Find recent sightings\nYour last eBird search stays available offline.";
+        else if(tab==3) message="Start your field journal\nOpen a bird and tap Log sighting.";
+        else if(tab==2 && search.length()==0) message="No saved birds yet\nTap a star in the guide to save a bird.";
+        else message="No matching birds\nTry a different name or family.";
+        SpannableString styled=new SpannableString(message);
+        int end=message.indexOf('\n');
+        styled.setSpan(new android.text.style.ForegroundColorSpan(WHITE),0,end,0);
+        styled.setSpan(new android.text.style.RelativeSizeSpan(1.25f),0,end,0);
+        empty.setText(styled);
     }
     void gap(LinearLayout v,int h){v.addView(new Space(this),-1,dp(h));}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -109,10 +193,13 @@ public class LauncherActivity extends Activity implements LocationListener {
         prefs=getSharedPreferences("field",0);
         journal=new Journal(openOrCreateDatabase("journal.db",0,null));
         gps=(LocationManager)getSystemService(LOCATION_SERVICE);
+        if(Build.VERSION.SDK_INT>=29)getWindow().setNavigationBarContrastEnforced(false);
         root=box(false); root.setBackgroundColor(INK); root.setFitsSystemWindows(true);
         root.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(i.getSystemWindowInsetLeft()+dp(16),i.getSystemWindowInsetTop(),
-                i.getSystemWindowInsetRight()+dp(16),i.getSystemWindowInsetBottom()+dp(6));
+            int gutter=Math.max(dp(18),(v.getWidth()-dp(660))/2);
+            v.setPadding(i.getSystemWindowInsetLeft()+gutter,i.getSystemWindowInsetTop(),
+                i.getSystemWindowInsetRight()+gutter,i.getSystemWindowInsetBottom());
+            if(nav!=null)nav.setVisibility(i.getSystemWindowInsetBottom()>dp(100)?View.GONE:View.VISIBLE);
             return i.consumeSystemWindowInsets();
         });
         setContentView(root);
@@ -145,16 +232,20 @@ public class LauncherActivity extends Activity implements LocationListener {
     void show(int page){
         hide();stopGPS();tab=page;root.removeAllViews();
         LinearLayout top=box(true);
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.mark);
-        top.addView(logo,dp(46),dp(46));
-        TextView brand=label("  BirdScope",18,WHITE);brand.setTypeface(Typeface.DEFAULT_BOLD);flex(top,brand);
-        TextView info=button("About",false,this::about);info.setBackgroundColor(INK);top.addView(info);
-        root.addView(top);
+        TextView heading=title(new String[]{"Field guide","Birds nearby","Saved birds","Field journal"}[tab]);
+        heading.setTextSize(28);
+        flex(top,heading);
+        ImageButton info=new ImageButton(this);
+        info.setImageDrawable(icon(R.drawable.ic_info,22,DIM));
+        info.setContentDescription("About BirdScope");surface(info,INK,0,24);
+        info.setOnClickListener(v->about());
+        top.addView(info,dp(48),dp(48));
+        gap(root,8);root.addView(top);gap(root,12);
         body=box(false); body.setGravity(Gravity.TOP);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        body.addView(title(new String[]{"Field guide","Birds nearby","Saved birds","Field journal"}[tab]));
         if(tab==0||tab==2){
-            search=input("Search birds, families or scientific names",tab==0?query:"");
+            search=input("Search birds or families",tab==0?query:"");
+            searchStyle(R.drawable.ic_search);
             search.addTextChangedListener(new TextWatcher(){
                 public void beforeTextChanged(CharSequence s,int a,int b,int c){}
                 public void onTextChanged(CharSequence s,int a,int b,int c){}
@@ -163,20 +254,23 @@ public class LauncherActivity extends Activity implements LocationListener {
             body.addView(search);
         } else if(tab==1) nearbyControls();
         else{
-            LinearLayout tools=box(true);
-            flex(tools,button("Import CSV",false,()->file(false)));
-            flex(tools,button("Export CSV",false,()->file(true))); body.addView(tools);
+            pair(body,action("Import CSV",R.drawable.ic_receive,()->file(false)),
+                action("Export CSV",R.drawable.ic_send,()->file(true)));
         }
-        status=label("",13,DIM);pad(status,0,10);body.addView(status);
+        empty=label("",15,DIM);
+        empty.setGravity(Gravity.CENTER);
+        empty.setLineSpacing(dp(6),1);
+        empty.setCompoundDrawables(null,icon(symbols[tab],34,MINT),null,null);
+        empty.setCompoundDrawablePadding(dp(18));
+        pad(empty,12,0);
+        empty.setVisibility(View.GONE);
+        body.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
+        status=label("",13,DIM);pad(status,0,13);body.addView(status);
         list=new ListView(this);list.setDivider(new android.graphics.drawable.ColorDrawable(LINE));
         list.setDividerHeight(1);list.setAdapter(new Rows());
         list.setOnItemClickListener((p,v,i,id)->details(shown.get(i)));
         body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=box(true);gap(root,6);
-        for(int i=0;i<4;i++){
-            int target=i;flex(nav,button(tabs[i],tab==i,()->show(target)));
-        }
-        root.addView(nav);root.setFocusableInTouchMode(true);root.requestFocus();refresh();
+        navigation();root.setFocusableInTouchMode(true);root.requestFocus();refresh();
     }
     boolean saved(Bird b){return prefs.getBoolean("star:"+b.sci,false);}
     void toggle(Bird b){
@@ -211,6 +305,7 @@ public class LauncherActivity extends Activity implements LocationListener {
             }
             status.setText(shown.isEmpty()?"Open a bird and tap Log sighting to start.":shown.size()+" sightings  ·  "+unique.size()+" species  ·  On this device");
         } else reports();
+        emptyState();
         ((Rows)list.getAdapter()).notifyDataSetChanged();
     }
     void image(ImageView v,Bird b){
@@ -230,12 +325,15 @@ public class LauncherActivity extends Activity implements LocationListener {
             Bird b=shown.get(pos);
             LinearLayout row=(LinearLayout)old;
             if(row==null){
-                row=box(true);pad(row,0,9);
-                ImageView pic=new ImageView(LauncherActivity.this);pic.setBackground(shape(PANEL,0,18));
-                row.addView(pic,dp(72),dp(72));
+                row=box(true);pad(row,0,12);
+                ImageView pic=new ImageView(LauncherActivity.this);pic.setBackground(shape(PANEL,0,14));
+                row.addView(pic,dp(64),dp(64));
                 LinearLayout labels=box(false);pad(labels,12,0);flex(row,labels);
-                labels.addView(label("",17,WHITE)); labels.addView(label("",13,DIM));labels.addView(label("",13,GOLD));
-                TextView star=label("",25,MINT);star.setGravity(Gravity.CENTER);
+                TextView common=label("",16,WHITE);
+                common.setTypeface(Typeface.create("sans-serif-medium",0));labels.addView(common);
+                TextView latin=label("",13,DIM);latin.setTypeface(Typeface.DEFAULT,Typeface.ITALIC);
+                latin.setPadding(0,dp(3),0,0);labels.addView(latin);labels.addView(label("",13,GOLD));
+                ImageView star=new ImageView(LauncherActivity.this);star.setScaleType(ImageView.ScaleType.CENTER);surface(star,INK,0,24);
                 row.addView(star,dp(48),dp(54));
             }
             image((ImageView)row.getChildAt(0),b);
@@ -243,8 +341,9 @@ public class LauncherActivity extends Activity implements LocationListener {
             ((TextView)l.getChildAt(0)).setText(b.name);
             ((TextView)l.getChildAt(1)).setText(b.sci);
             ((TextView)l.getChildAt(2)).setText(b.extra);l.getChildAt(2).setVisibility(b.extra.isEmpty()?8:0);
-            TextView star=(TextView)row.getChildAt(2);star.setVisibility(b.id<0?8:0);
-            star.setText(saved(b)?"★":"☆");star.setContentDescription((saved(b)?"Unsave ":"Save ")+b.name);
+            ImageView star=(ImageView)row.getChildAt(2);star.setVisibility(b.id<0?8:0);
+            star.setImageDrawable(icon(saved(b)?R.drawable.ic_filled:R.drawable.ic_star,22,saved(b)?MINT:DIM));
+            star.setContentDescription((saved(b)?"Unsave ":"Save ")+b.name);
             star.setOnClickListener(v->toggle(b));return row;
         }
     }
@@ -254,7 +353,7 @@ public class LauncherActivity extends Activity implements LocationListener {
         a.show();a.getWindow().setBackgroundDrawable(shape(INK,LINE,20));return a;
     }
     void link(LinearLayout content,String title,String url){
-        gap(content,6);content.addView(button(title+"  ↗",false,()->{
+        gap(content,12);content.addView(button(title+"  ↗",false,()->{
             try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
             catch(ActivityNotFoundException e){toast("No browser installed.");}
         }));
@@ -269,8 +368,9 @@ public class LauncherActivity extends Activity implements LocationListener {
         gap(card,14);
         AlertDialog a=sheet(card);
         card.addView(button("Log sighting",true,()->{a.dismiss();record(b);}));
-        gap(card,6);
+        gap(card,12);
         if(b.id>=0)card.addView(button(saved(b)?"Remove from saved":"Save bird",false,()->{toggle(b);a.dismiss();}));
+        if(b.row>0)gap(card,12);
         if(b.row>0)card.addView(button("Delete sighting",false,()->new AlertDialog.Builder(this)
             .setMessage("Delete this journal entry?").setNegativeButton("Cancel",null)
             .setPositiveButton("Delete",(d,i)->{journal.db.delete("entries","rowid=?",new String[]{""+b.row});a.dismiss();refresh();}).show()));
@@ -302,7 +402,7 @@ public class LauncherActivity extends Activity implements LocationListener {
         });
         EditText site=input("Place (optional)",b.site),notes=input("Field notes", "");
         notes.setSingleLine(false);notes.setMinLines(2);
-        form.addView(date);gap(form,10);form.addView(site);gap(form,10);form.addView(notes);
+        form.addView(date);gap(form,12);form.addView(site);gap(form,12);form.addView(notes);
         new AlertDialog.Builder(this).setTitle(b.name).setView(form).setNegativeButton("Cancel",null)
             .setPositiveButton("Save sighting",(d,i)->{
                 SimpleDateFormat utc=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US);
@@ -328,7 +428,7 @@ public class LauncherActivity extends Activity implements LocationListener {
     }
     void about(){
         LinearLayout panel=box(false);panel.addView(title("BirdScope"));
-        panel.addView(label("2.0.0   /   ANDROID",13,MINT));gap(panel,12);
+        panel.addView(label("2.0.1   /   ANDROID",13,MINT));gap(panel,12);
         panel.addView(label("Guide, saved birds and journal work offline. Export your journal before uninstalling. Uninstalling clears local data.\n\nNearby sends city names to Open-Meteo (GeoNames) and rounded coordinates to BirdScope’s eBird service on request. The last result stays on this phone. Resource links open your browser.\n",15,WHITE));
         try{panel.addView(label(read(getAssets().open("credits.txt")),14,DIM));}catch(IOException ignored){}
         link(panel,"Bird illustrations and data","https://github.com/alchaincyf/huashu-bird-sticker");
@@ -338,22 +438,26 @@ public class LauncherActivity extends Activity implements LocationListener {
         sheet(panel);
     }
     void nearbyControls(){
-        search=input("City or latitude, longitude",place);body.addView(search);
+        search=input("City or latitude, longitude",place);searchStyle(R.drawable.ic_near);body.addView(search);
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
             public void afterTextChanged(Editable s){place=s.toString();}
         });
-        gap(body,8);LinearLayout row=box(true);
+        gap(body,12);
         TextView dist=button(radius+" km",false,()->{});
+        dist.setCompoundDrawables(null,null,icon(R.drawable.ic_down,18,MINT),null);
+        pad(dist,12,8);
         dist.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Search radius")
             .setItems(new String[]{"5 km","10 km","25 km","50 km"},(d,i)->{
                 radius=new int[]{5,10,25,50}[i];dist.setText(radius+" km");
             }).show());
-        flex(row,dist);flex(row,button("Locate",false,this::locate));
-        flex(row,button("Search",true,()->{hide();stopGPS();lookup(place.trim(),radius);}));
-        body.addView(row);gap(body,8);
-        body.addView(label("eBird  ·  Previous 14 days  ·  Search shares rounded coordinates. Locate fills the search box.",12,DIM));
+        pair(body,dist,action("Locate",R.drawable.ic_locate,this::locate));
+        gap(body,12);
+        body.addView(button("Search",true,()->{hide();stopGPS();lookup(place.trim(),radius);}));
+        gap(body,12);
+        TextView hint=label("eBird · Past 14 days · Search sends rounded coordinates",12,DIM);
+        hint.setGravity(Gravity.CENTER);body.addView(hint);
     }
     void reports(){
         String summary="Search online to keep a list for offline use.";

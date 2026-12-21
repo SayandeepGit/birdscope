@@ -1,14 +1,14 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
-title BirdScope 2.0.0 - Local Android signer
+title BirdScope 2.0.1 - Local Android signer
 pushd "%~dp0" || exit /b 1
-set "APK=BirdScope-2.0.0-unsigned.apk"
-set "OUTPUT=BirdScope-2.0.0.apk"
+set "APK=BirdScope-2.0.1-unsigned.apk"
+set "OUTPUT=BirdScope-2.0.1.apk"
 set "EXPECTED=5607c2141c00ebf7af03d1e01dbd7e73eeb99f76034bcdfad361ada8c99da3ba"
 set "BS_TEMP=%TEMP%\BirdScope-%RANDOM%-%RANDOM%-%RANDOM%"
 set "EXITCODE=1"
-echo BirdScope 2.0.0 - Windows x64
+echo BirdScope 2.0.1 - Windows x64
 echo Your keystore and passwords stay on this computer.
 echo This helper downloads a temporary Eclipse Temurin 21 runtime and
 echo Google Android SDK Build-Tools 36.0.0. No Android Studio is required.

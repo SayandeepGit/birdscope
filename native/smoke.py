@@ -22,7 +22,7 @@ def find(label,tap=True):
                     x,y,a,b=map(int,re.findall(r'\d+',n.get('bounds')))
                     shell('input','tap',str((x+a)//2),str((y+b)//2))
                 print('Found',label,flush=True)
-                return
+                return nodes
     print([(n.get('text'),n.get('bounds')) for n in nodes],shell('logcat','-d','-b','crash')[-2000:])
     snap('failure')
     raise AssertionError(label)
@@ -65,3 +65,33 @@ snap('journal')
 find('Nearby')
 find('Search',False)
 snap('nearby')
+
+def check_row(name, labels, separation):
+    nodes=find(labels[0],False)
+    bounds={n.get('text'):list(map(int,re.findall(r'\d+',n.get('bounds')))) for n in nodes}
+    cells=[bounds[label] for label in labels]
+    print(name, cells,flush=True)
+    x,y,r,b=cells[0]
+    assert b-y>=48
+    for i,(left,top,right,bottom) in enumerate(cells):
+        assert (top,bottom)==(y,b) and abs((right-left)-(r-x))<=1
+        if i: assert left-cells[i-1][2]==separation
+    snap(name)
+
+def layout(size):
+    check_row(size+'-nav',['Guide','Nearby','Saved','Journal'],0)
+    check_row(size+'-nearby',['25 km','Locate'],12)
+    find('Journal')
+    check_row(size+'-journal',['Import CSV','Export CSV'],12)
+    find('Guide')
+    find('Field guide',False)
+    snap(size+'-guide')
+
+layout('compact')
+shell('am','force-stop','com.birdscope.app')
+shell('wm','density','160')
+shell('wm','size','396x880')
+time.sleep(1)
+launch()
+find('Nearby')
+layout('tall')

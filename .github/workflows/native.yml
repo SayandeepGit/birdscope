@@ -37,7 +37,7 @@ jobs:
         run: bash build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: BirdScope-2.0.0-Windows
+          name: BirdScope-2.0.1-Windows
           path: native/output/
           if-no-files-found: error
   emulator:
@@ -50,12 +50,12 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: BirdScope-2.0.0-Windows
+          name: BirdScope-2.0.1-Windows
       - name: Sign disposable test copy
         run: |
           sudo chmod 666 /dev/kvm
           keytool -genkeypair -keystore test.jks -alias test -storepass test-only-123 -keypass test-only-123 -dname CN=Test -keyalg RSA -validity 2
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks test.jks --ks-pass pass:test-only-123 --out sample.apk BirdScope-2.0.0-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks test.jks --ks-pass pass:test-only-123 --out sample.apk BirdScope-2.0.1-unsigned.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: BirdScope-2.0.0-Windows
+          name: BirdScope-2.0.1-Windows
       - name: Test Windows helper with a disposable key
         shell: pwsh
         run: |
@@ -94,5 +94,5 @@ jobs:
           if ($script.Contains('ShowDialog') -or !$script.Contains('test.jks')) { throw 'Missing fixture' }
           Set-Content -Path check.cmd -Value $script -Encoding ascii
           cmd /d /c check.cmd
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path 'BirdScope-2.0.0.apk')) { throw 'Windows smoke test failed' }
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path 'BirdScope-2.0.1.apk')) { throw 'Windows smoke test failed' }
           if ((Get-Content Sign-BirdScope.cmd -Raw).Contains($cert)) { throw 'Test certificate should never be shipped' }
