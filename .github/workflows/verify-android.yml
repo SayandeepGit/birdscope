@@ -1,0 +1,107 @@
+name: Build unsigned BirdScope update
+on:
+  push:
+    branches: [android/prepare-v1-1]
+    paths: ['.github/workflows/verify-android.yml', 'android/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check original release identity and Android permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 'https://github.com/SayandeepGit/birdscope/releases/download/v1.0.0/BirdScope.apk' -o BirdScope.apk
+          echo '6454e39030a89a8abd300f80dc229565bb56a69349ab90a83b43624b6d95672b  BirdScope.apk' | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs BirdScope.apk | grep 'certificate SHA-256 digest'
+          "$tools/aapt" dump badging BirdScope.apk | grep -E '^(package:|uses-permission|sdkVersion|targetSdkVersion|launchable-activity)'
+          curl -fsSL --retry 2 'https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar' -o apktool.jar
+          echo 'dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  apktool.jar' | sha256sum -c -
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
+          java -jar apktool.jar d -s BirdScope.apk -o original
+      - name: Refresh Android resources and version
+        run: |
+          set -euo pipefail
+          if ! command -v convert >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y imagemagick
+          fi
+          cd original
+          cat res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -F 'https://sayandeepgit.github.io/birdscope/</string>' res/values/strings.xml
+          sed -i -E 's/^  versionCode: 1$/  versionCode: 2/;s/^  versionName: 1\.0\.0\.0$/  versionName: 1.1.0/' apktool.yml
+          sed -i -E 's/(name="(backgroundColor|colorPrimary|navigationColor|navigationDividerColor)(Dark)?">)[^<]+/\1#000000/' res/values/colors.xml
+          grep 'name="backgroundColor">#000000' res/values/colors.xml
+          icon=../android/launcher.png
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%:*}
+            px=${pair#*:}
+            convert "$icon" -resize "$px" -strip "res/mipmap-$d/ic_launcher.png"
+            convert "$icon" -resize "$((px*9/4))" -strip "res/mipmap-$d/ic_maskable.png"
+            convert "$icon" -resize "$((px*4))" -strip "res/drawable-$d/splash.png"
+            convert "$icon" -colorspace gray -level 5%,55% -resize "$((px/2))" -alpha copy -channel RGB -evaluate set 100% +channel -strip "res/drawable-$d/ic_notification_icon.png"
+          done
+      - name: Rebuild, align and verify
+        run: |
+          set -euo pipefail
+          java -jar apktool.jar b original -o rebuilt.apk
+          mkdir output
+          apk=output/BirdScope-1.1.0-unsigned.apk
+          "$TOOLS/zipalign" -P 16 -f 4 rebuilt.apk "$apk"
+          "$TOOLS/zipalign" -c -P 16 4 "$apk"
+          "$TOOLS/aapt" dump badging "$apk" > updated.txt
+          grep -F "package: name='com.birdscope.app' versionCode='2' versionName='1.1.0'" updated.txt
+          "$TOOLS/aapt" dump badging BirdScope.apk > old.txt
+          diff <(grep -E '^(uses-permission|sdkVersion|targetSdkVersion|launchable-activity)' old.txt | sort) <(grep -E '^(uses-permission|sdkVersion|targetSdkVersion|launchable-activity)' updated.txt | sort)
+          python - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile("BirdScope.apk") as old, zipfile.ZipFile(sys.argv[1]) as new:
+              dex = lambda z: {n: z.read(n) for n in z.namelist() if n.endswith(".dex")}
+              assert dex(old) and dex(old) == dex(new), "Executable code changed"
+              assert new.testzip() is None
+          PY
+          cp android/Sign-BirdScope.ps1 android/README.md android/Sign-BirdScope.cmd output/
+          cd output
+          sha256sum *.apk > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BirdScope-1.1.0-Windows
+          path: output/
+          retention-days: 30
+  windows:
+    needs: inspect
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BirdScope-1.1.0-Windows
+      - name: Test Windows helper with a disposable key
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # No private release credentials in CI. Replace the interactive inputs in a temporary test copy.
+          keytool -genkeypair -keystore test.jks -storepass test-only-123 -keypass test-only-123 -alias test -dname 'CN=Test' -keyalg RSA -validity 2
+          if ($LASTEXITCODE) { throw 'Fixture creation failed' }
+          keytool -exportcert -keystore test.jks -storepass test-only-123 -alias test -file test.der
+          $cert = (Get-FileHash test.der).Hash
+          $script = (Get-Content Sign-BirdScope.cmd -Raw).Replace("choice /C YN", "rem choice /C YN")
+          $script = $script -replace '(?m)^rem choice .*$', 'cmd /c exit 1'
+          $script = $script -replace '(?m)^pause\s*$', 'rem pause'
+          $script = $script -replace "Add-Type -AssemblyName System.Windows.Forms; .*?; & ", "& "
+          $script = $script.Replace('$d.FileName','test.jks --ks-pass pass:test-only-123')
+          $script = $script -replace 'EXPECTED=[a-f0-9]{64}', ("EXPECTED=" + $cert)
+          if ($script.Contains('ShowDialog') -or !$script.Contains('test.jks')) { throw 'Missing fixture' }
+          Set-Content -Path check.cmd -Value $script -Encoding ascii
+          cmd /d /c check.cmd
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path 'BirdScope-1.1.0.apk')) { throw 'Windows smoke test failed' }
+          if ((Get-Content Sign-BirdScope.cmd -Raw).Contains($cert)) { throw 'Test certificate should never be shipped' }
